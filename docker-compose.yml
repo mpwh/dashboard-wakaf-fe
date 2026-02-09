@@ -1,0 +1,12 @@
+services:
+  app:
+    image: ghcr.io/kareemventure/dashboard-wakaf-fe:latest
+    container_name: 'dashboard-wakaf-fe'
+    restart: unless-stopped
+    platform: linux/amd64
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NUXT_HOST=0.0.0.0
+      - NUXT_PORT=3000

@@ -7,10 +7,11 @@ import {
   ShieldCheck,
   History,
   ExternalLink,
-  ChevronRight
+  ChevronRight,
+  TrendingUp
 } from 'lucide-vue-next'
 import { useAssets } from '~/composables/useAssets'
-import Button from '~/components/ui/button/index.ts'
+import { Button } from '~/components/ui/button'
 import Badge from '~/components/ui/badge/Badge.vue'
 import Card from '~/components/ui/card/Card.vue'
 import CardHeader from '~/components/ui/card/CardHeader.vue'
@@ -34,7 +35,7 @@ const getStatusVariant = (status: string) => {
 </script>
 
 <template>
-  <div class="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
+  <div v-if="asset" class="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
     <!-- Breadcrumbs -->
     <nav class="flex items-center gap-2 text-sm text-muted-foreground">
       <NuxtLink to="/assets" class="hover:text-foreground">Mauquf</NuxtLink>
@@ -174,6 +175,14 @@ const getStatusVariant = (status: string) => {
           </CardContent>
         </Card>
       </div>
+    </div>
+  </div>
+  <div v-else class="flex h-[50vh] items-center justify-center">
+    <div class="text-center space-y-4">
+      <p class="text-muted-foreground">Asset tidak ditemukan</p>
+      <NuxtLink to="/assets">
+        <Button variant="outline">Kembali ke Daftar</Button>
+      </NuxtLink>
     </div>
   </div>
 </template>
