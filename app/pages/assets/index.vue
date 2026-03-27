@@ -7,6 +7,7 @@ import {
 } from 'lucide-vue-next'
 import { useAssets } from '~/composables/useAssets'
 import { Button } from '~/components/ui/button'
+import RoleAccessNote from '~/components/auth/RoleAccessNote.vue'
 import Input from '~/components/ui/input/Input.vue'
 import Badge from '~/components/ui/badge/Badge.vue'
 import Card from '~/components/ui/card/Card.vue'
@@ -18,6 +19,7 @@ import TableBody from '~/components/ui/table/TableBody.vue'
 import TableRow from '~/components/ui/table/TableRow.vue'
 import TableHead from '~/components/ui/table/TableHead.vue'
 import TableCell from '~/components/ui/table/TableCell.vue'
+import { MANAGEMENT_ROLES } from '~/lib/rbac'
 
 const { assets } = useAssets()
 const searchQuery = ref('')
@@ -43,6 +45,10 @@ const getStatusVariant = (status: string) => {
     default: return 'secondary'
   }
 }
+
+definePageMeta({
+  allowedRoles: MANAGEMENT_ROLES
+})
 </script>
 
 <template>
@@ -51,6 +57,7 @@ const getStatusVariant = (status: string) => {
       <div class="space-y-1">
         <h1 class="text-4xl font-extrabold tracking-tight text-foreground">Daftar Mauquf</h1>
         <p class="text-muted-foreground text-sm font-medium">Kelola dan pantau seluruh mauquf Bilistiwa.</p>
+        <RoleAccessNote :roles="MANAGEMENT_ROLES" />
       </div>
       <NuxtLink to="/assets/create">
         <Button class="gap-2 px-6 py-6 rounded-2xl shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all duration-300">

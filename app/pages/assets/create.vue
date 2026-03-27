@@ -10,10 +10,12 @@ import {
   AlertCircle
 } from 'lucide-vue-next'
 import { Button } from '~/components/ui/button'
+import RoleAccessNote from '~/components/auth/RoleAccessNote.vue'
 import Card from '~/components/ui/card/Card.vue'
 import CardHeader from '~/components/ui/card/CardHeader.vue'
 import CardContent from '~/components/ui/card/CardContent.vue'
 import Input from '~/components/ui/input/Input.vue'
+import { MANAGEMENT_ROLES } from '~/lib/rbac'
 
 const router = useRouter()
 
@@ -91,6 +93,10 @@ const saveAsset = async () => {
   isSubmitting.value = false
   router.push('/assets')
 }
+
+definePageMeta({
+  allowedRoles: MANAGEMENT_ROLES
+})
 </script>
 
 <template>
@@ -103,6 +109,7 @@ const saveAsset = async () => {
       <div class="space-y-1">
         <h1 class="text-4xl font-extrabold tracking-tight text-foreground">Tambah Mauquf Baru</h1>
         <p class="text-muted-foreground font-medium">Lengkapi informasi untuk mendaftarkan mauquf baru.</p>
+        <RoleAccessNote :roles="MANAGEMENT_ROLES" />
       </div>
     </div>
 

@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { Users, Plus } from 'lucide-vue-next'
+import RoleAccessNote from '~/components/auth/RoleAccessNote.vue'
 import Card from '~/components/ui/card/Card.vue'
 import CardHeader from '~/components/ui/card/CardHeader.vue'
 import CardContent from '~/components/ui/card/CardContent.vue'
 import Button from '~/components/ui/button/Button.vue'
+import { REPORTING_ROLES } from '~/lib/rbac'
+
+definePageMeta({
+  allowedRoles: REPORTING_ROLES
+})
 </script>
 
 <template>
@@ -12,6 +18,7 @@ import Button from '~/components/ui/button/Button.vue'
       <div class="flex flex-col gap-1">
         <h1 class="text-3xl font-bold tracking-tight">Daftar Wakif</h1>
         <p class="text-muted-foreground">Kelola data donatur dan pemberi wakaf Bilistiwa.</p>
+        <RoleAccessNote :roles="REPORTING_ROLES" />
       </div>
       <Button class="w-fit">
         <Plus class="mr-2 h-4 w-4" />

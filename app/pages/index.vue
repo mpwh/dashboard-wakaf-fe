@@ -1,160 +1,176 @@
 <script setup lang="ts">
-import { 
-  TrendingUp, 
-  Package, 
-  Users, 
+import {
+  ArrowUpRight,
   CheckCircle2,
-  Clock,
-  ArrowUpRight
+  Clock3,
+  MapPin,
+  Package,
+  TrendingUp,
+  Users,
 } from 'lucide-vue-next'
 import Card from '~/components/ui/card/Card.vue'
 import CardHeader from '~/components/ui/card/CardHeader.vue'
 import CardContent from '~/components/ui/card/CardContent.vue'
+import RoleAccessNote from '~/components/auth/RoleAccessNote.vue'
 import { useAssets } from '~/composables/useAssets'
+import { DASHBOARD_ROLES, MANAGEMENT_ROLES } from '~/lib/rbac'
 
 const { stats, formatCurrency } = useAssets()
+const auth = useAuth()
 
 const metrics = [
-  { 
-    label: 'Total Aset', 
-    value: stats.value.totalAssets.toString(), 
-    icon: Package, 
-    color: 'text-blue-500', 
-    bg: 'bg-blue-50',
-    desc: 'Total item terdata'
+  {
+    label: 'Total Aset',
+    value: stats.value.totalAssets.toString(),
+    icon: Package,
+    color: 'text-sky-700',
+    bg: 'bg-sky-50',
+    desc: 'Unit terdata aktif'
   },
-  { 
-    label: 'Nilai Estimasi', 
-    value: formatCurrency(stats.value.totalValue), 
-    icon: TrendingUp, 
-    color: 'text-emerald-500', 
+  {
+    label: 'Nilai Estimasi',
+    value: formatCurrency(stats.value.totalValue),
+    icon: TrendingUp,
+    color: 'text-emerald-700',
     bg: 'bg-emerald-50',
-    desc: 'Total valuasi saat ini'
+    desc: 'Valuasi portofolio'
   },
-  { 
-    label: 'Kondisi Baik', 
-    value: `${stats.value.goodConditionPercent}%`, 
-    icon: CheckCircle2, 
-    color: 'text-amber-500', 
+  {
+    label: 'Kondisi Baik',
+    value: `${stats.value.goodConditionPercent}%`,
+    icon: CheckCircle2,
+    color: 'text-amber-700',
     bg: 'bg-amber-50',
-    desc: 'Aset berfungsi optimal'
+    desc: 'Status operasional'
   },
-  { 
-    label: 'Wakif Aktif', 
-    value: stats.value.activeWakifCount.toString(), 
-    icon: Users, 
-    color: 'text-purple-500', 
-    bg: 'bg-purple-50',
-    desc: 'Jumlah donatur aktif'
+  {
+    label: 'Wakif Aktif',
+    value: stats.value.activeWakifCount.toString(),
+    icon: Users,
+    color: 'text-indigo-700',
+    bg: 'bg-indigo-50',
+    desc: 'Kontributor aktif'
   },
 ]
 
 const recentActivities = [
-  { type: 'Update', title: 'Update Status Mitsubishi Pajero', time: '2 jam yang lalu', user: 'Admin' },
-  { type: 'Entry', title: 'Aset Baru: Samsung Tablet S6', time: '5 jam yang lalu', user: 'Sistem' },
-  { type: 'Maintenance', title: 'Servis Kawasaki KLX 150', time: '1 hari yang lalu', user: 'Zaid' },
+  { type: 'Update', title: 'Perubahan status Mitsubishi Pajero', time: '2 jam yang lalu', user: 'Admin' },
+  { type: 'Entry', title: 'Mauquf baru: Samsung Tablet S6', time: '5 jam yang lalu', user: 'Sistem' },
+  { type: 'Maintenance', title: 'Perawatan Kawasaki KLX 150', time: '1 hari yang lalu', user: 'Nazhir' },
 ]
+
+const distribution = [
+  { name: 'Kendaraan', value: 40, color: 'bg-emerald-600' },
+  { name: 'Elektronik', value: 30, color: 'bg-sky-600' },
+  { name: 'Properti', value: 30, color: 'bg-amber-600' },
+]
+
+const showManagementActions = computed(() => auth.canAccess(MANAGEMENT_ROLES))
+
+definePageMeta({
+  allowedRoles: DASHBOARD_ROLES
+})
 </script>
 
 <template>
-  <div class="space-y-10 animate-in slide-in-from-bottom-6 duration-700">
-    <!-- Welcome Header -->
-    <div class="flex flex-col gap-2">
-      <h1 class="text-4xl font-extrabold tracking-tight text-foreground">Dashboard Overview</h1>
-      <p class="text-muted-foreground font-medium">Monitor dan kelola inventaris wakaf Bilistiwa secara real-time.</p>
-    </div>
-
-    <!-- Metrics Grid -->
-    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-      <Card v-for="item in metrics" :key="item.label" class="group rounded-[2rem] border-none shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:shadow-primary/10 transition-all duration-500 overflow-hidden bg-white/50 backdrop-blur-sm">
-        <CardContent class="p-8">
-          <div class="flex items-center justify-between pb-4">
-            <p class="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">{{ item.label }}</p>
-            <div :class="['p-3 rounded-2xl shadow-sm transition-transform group-hover:scale-110 duration-500', item.bg]">
-              <component :is="item.icon" :class="['h-5 w-5', item.color]" />
-            </div>
-          </div>
-          <div class="space-y-1">
-            <div class="text-3xl font-black text-foreground tracking-tighter">{{ item.value }}</div>
-            <p class="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1">
-              <ArrowUpRight class="h-3 w-3 text-emerald-500" />
-              {{ item.desc }}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-
-    <!-- Charts & Activity -->
-    <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-7">
-      <Card class="md:col-span-4 rounded-[2.5rem] border-none shadow-2xl shadow-slate-200/50 overflow-hidden bg-white/50 backdrop-blur-sm relative group">
-        <div class="absolute top-0 right-0 p-8">
-           <Button variant="ghost" size="icon" class="rounded-2xl hover:bg-primary/5 hover:text-primary transition-all">
-             <ArrowUpRight class="h-5 w-5" />
-           </Button>
+  <div class="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-700">
+    <section class="rounded-3xl border border-emerald-100 bg-gradient-to-r from-emerald-50 via-white to-sky-50 p-6 shadow-sm">
+      <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div class="space-y-2">
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Dashboard Wakaf</p>
+          <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Ringkasan Operasional Hari Ini</h1>
+          <p class="max-w-2xl text-sm font-medium text-slate-600">Pantau aset, kontribusi wakif, dan aktivitas operasional dalam satu tampilan yang fokus.</p>
         </div>
-        <CardHeader class="p-10 pb-0">
-          <div class="space-y-1">
-            <h3 class="text-2xl font-black text-foreground">Sebaran Aset</h3>
-            <p class="text-xs font-bold text-muted-foreground uppercase tracking-widest">Growth Analytics</p>
-          </div>
-        </CardHeader>
-        <CardContent class="p-10 h-[350px] flex items-center justify-center">
-          <!-- Premium Circular Chart Representation -->
-          <div class="relative h-56 w-56 rounded-full border-[24px] border-primary/10 flex items-center justify-center group-hover:scale-105 transition-transform duration-700">
-            <div class="absolute inset-0 rounded-full border-[24px] border-transparent border-t-primary border-r-emerald-500 border-b-amber-500 rotate-12 shadow-inner"></div>
-            <div class="text-center">
-              <span class="text-4xl font-black text-foreground tracking-tighter">152</span>
-              <p class="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-1">Units</p>
+        <div class="text-xs font-semibold text-slate-500">Update terakhir: realtime</div>
+      </div>
+
+      <div class="mt-4">
+        <RoleAccessNote :roles="DASHBOARD_ROLES" />
+      </div>
+    </section>
+
+    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Card v-for="item in metrics" :key="item.label" class="rounded-2xl border border-slate-200/70 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+        <CardContent class="p-5">
+          <div class="mb-4 flex items-center justify-between">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">{{ item.label }}</p>
+            <div :class="['rounded-xl p-2.5', item.bg]">
+              <component :is="item.icon" :class="['h-4 w-4', item.color]" />
             </div>
           </div>
-          <div class="ml-16 space-y-5">
-             <div class="flex items-center gap-3">
-               <div class="w-4 h-4 rounded-lg bg-primary shadow-lg shadow-primary/20"></div>
-               <span class="text-sm font-bold text-foreground/80">Kendaraan (40%)</span>
-             </div>
-             <div class="flex items-center gap-3">
-               <div class="w-4 h-4 rounded-lg bg-emerald-500 shadow-lg shadow-emerald-200"></div>
-               <span class="text-sm font-bold text-foreground/80">Elektronik (30%)</span>
-             </div>
-             <div class="flex items-center gap-3">
-               <div class="w-4 h-4 rounded-lg bg-amber-500 shadow-lg shadow-amber-200"></div>
-               <span class="text-sm font-bold text-foreground/80">Properti (30%)</span>
-             </div>
-          </div>
+
+          <p class="text-2xl font-extrabold tracking-tight text-slate-900">{{ item.value }}</p>
+          <p class="mt-1 text-xs font-medium text-slate-500">{{ item.desc }}</p>
         </CardContent>
       </Card>
+    </section>
 
-      <Card class="md:col-span-3 rounded-[2.5rem] border-none shadow-2xl shadow-slate-200/50 bg-white/50 backdrop-blur-sm overflow-hidden flex flex-col">
-        <CardHeader class="p-10 pb-6 bg-muted/20">
-          <div class="flex items-center gap-3">
-            <div class="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-              <Clock class="h-5 w-5" />
-            </div>
-            <h3 class="text-xl font-black text-foreground tracking-tight">Aktivitas Terbaru</h3>
-          </div>
+    <section class="grid gap-6 xl:grid-cols-3">
+      <Card class="xl:col-span-2 rounded-3xl border border-slate-200/70 bg-white shadow-sm">
+        <CardHeader class="p-6 pb-2">
+          <h3 class="text-xl font-extrabold tracking-tight text-slate-900">Distribusi Mauquf</h3>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kategori aset aktif</p>
         </CardHeader>
-        <CardContent class="p-10 pt-8 flex-1">
-          <div class="space-y-8 relative">
-            <div class="absolute left-[7px] top-2 bottom-2 w-0.5 bg-gradient-to-b from-primary/50 via-muted/50 to-transparent border-none"></div>
-            <div v-for="(activity, i) in recentActivities" :key="activity.title" class="flex gap-6 relative group">
-              <div :class="['h-4 w-4 rounded-full mt-1 shrink-0 z-10 border-4 border-background transition-transform duration-300 group-hover:scale-125', i === 0 ? 'bg-primary shadow-lg shadow-primary/20' : 'bg-muted-foreground/30']"></div>
-              <div class="flex flex-col space-y-1.5 min-w-0">
-                <p class="text-sm font-bold text-foreground leading-tight group-hover:text-primary transition-colors">{{ activity.title }}</p>
-                <div class="flex items-center gap-3">
-                  <span class="text-[10px] font-black uppercase text-muted-foreground/60 tracking-widest">{{ activity.time }}</span>
-                  <span class="text-[9px] font-black bg-primary/10 text-primary px-2 py-0.5 rounded-lg tracking-widest uppercase">{{ activity.user }}</span>
-                </div>
+
+        <CardContent class="p-6 pt-4">
+          <div class="space-y-5">
+            <div v-for="item in distribution" :key="item.name" class="space-y-2">
+              <div class="flex items-center justify-between text-sm">
+                <span class="font-semibold text-slate-700">{{ item.name }}</span>
+                <span class="text-xs font-bold text-slate-500">{{ item.value }}%</span>
+              </div>
+              <div class="h-2.5 rounded-full bg-slate-100">
+                <div :class="['h-full rounded-full transition-all duration-700', item.color]" :style="{ width: `${item.value}%` }" />
               </div>
             </div>
           </div>
-          <button class="w-full mt-10 flex items-center justify-center gap-3 text-sm font-black uppercase tracking-widest py-4 px-6 rounded-2xl border-2 border-primary/10 text-primary hover:bg-primary hover:text-white transition-all transform hover:scale-[1.02] active:scale-95 shadow-lg shadow-primary/5">
-            Full Activity Logs
-            <ArrowUpRight class="h-4 w-4" />
+
+          <div v-if="showManagementActions" class="mt-8 grid gap-3 sm:grid-cols-2">
+            <NuxtLink to="/assets" class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700">
+              Kelola Mauquf
+            </NuxtLink>
+            <button class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-left text-sm font-bold text-slate-700 transition hover:bg-sky-50 hover:text-sky-700">
+              Laporan Ringkas
+            </button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card class="rounded-3xl border border-slate-200/70 bg-white shadow-sm">
+        <CardHeader class="p-6 pb-2">
+          <div class="flex items-center gap-2">
+            <Clock3 class="h-4 w-4 text-emerald-700" />
+            <h3 class="text-xl font-extrabold tracking-tight text-slate-900">Aktivitas Terbaru</h3>
+          </div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Jejak operasional</p>
+        </CardHeader>
+
+        <CardContent class="p-6 pt-2">
+          <div class="space-y-4">
+            <div v-for="activity in recentActivities" :key="activity.title" class="rounded-2xl border border-slate-200/70 bg-slate-50 p-4">
+              <div class="mb-2 flex items-center justify-between gap-3">
+                <span class="inline-flex items-center rounded-lg bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ activity.type }}</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ activity.time }}</span>
+              </div>
+              <p class="text-sm font-bold text-slate-800">{{ activity.title }}</p>
+              <p class="mt-1 text-xs font-semibold text-slate-500">oleh {{ activity.user }}</p>
+            </div>
+          </div>
+
+          <button class="mt-4 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 hover:text-emerald-800">
+            Lihat seluruh log
+            <ArrowUpRight class="h-3.5 w-3.5" />
           </button>
         </CardContent>
       </Card>
-    </div>
+    </section>
+
+    <section class="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-4">
+      <div class="flex items-center gap-3 text-xs font-semibold text-slate-500">
+        <MapPin class="h-4 w-4 text-slate-400" />
+        Scope data dashboard mengikuti organization dan branch user yang login.
+      </div>
+    </section>
   </div>
 </template>
 

@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { Settings, Save } from 'lucide-vue-next'
+import RoleAccessNote from '~/components/auth/RoleAccessNote.vue'
 import Card from '~/components/ui/card/Card.vue'
 import CardHeader from '~/components/ui/card/CardHeader.vue'
 import CardContent from '~/components/ui/card/CardContent.vue'
 import Button from '~/components/ui/button/Button.vue'
+import { ADMIN_ONLY_ROLES } from '~/lib/rbac'
+
+definePageMeta({
+  allowedRoles: ADMIN_ONLY_ROLES
+})
 </script>
 
 <template>
@@ -11,6 +17,7 @@ import Button from '~/components/ui/button/Button.vue'
     <div class="flex flex-col gap-1">
       <h1 class="text-3xl font-bold tracking-tight">Pengaturan</h1>
       <p class="text-muted-foreground">Konfigurasi akun dan sistem dashboard wakaf.</p>
+      <RoleAccessNote :roles="ADMIN_ONLY_ROLES" />
     </div>
 
     <div class="grid gap-6 max-w-2xl">

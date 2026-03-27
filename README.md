@@ -74,3 +74,18 @@ bun run preview
 
 Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
 # dashboard-wakaf-fe
+
+## Auth Integration Notes
+
+- Frontend expects backend auth API at `NUXT_PUBLIC_API_BASE` (default: `http://localhost:8000`).
+- Required backend endpoints:
+	- `POST /api/v1/auth/login`
+	- `POST /api/v1/auth/refresh`
+	- `POST /api/v1/auth/logout`
+	- `GET /api/v1/auth/me`
+
+Example run:
+
+```bash
+NUXT_PUBLIC_API_BASE=http://localhost:8000 npm run dev
+```
