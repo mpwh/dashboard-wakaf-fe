@@ -60,10 +60,23 @@ const recentActivities = [
 ]
 
 const distribution = [
-  { name: 'Kendaraan', value: 40, color: 'bg-emerald-600' },
-  { name: 'Elektronik', value: 30, color: 'bg-sky-600' },
-  { name: 'Properti', value: 30, color: 'bg-amber-600' },
+  { name: 'Kendaraan', value: 40, color: 'bg-emerald-600', hex: '#059669' },
+  { name: 'Elektronik', value: 30, color: 'bg-sky-600', hex: '#0284c7' },
+  { name: 'Properti', value: 30, color: 'bg-amber-600', hex: '#d97706' },
 ]
+
+const distributionChartStyle = computed(() => {
+  let progress = 0
+  const segments = distribution.map((item) => {
+    const start = progress
+    progress += item.value
+    return `${item.hex} ${start}% ${progress}%`
+  })
+
+  return {
+    background: `conic-gradient(${segments.join(', ')})`
+  }
+})
 
 const showManagementActions = computed(() => auth.canAccess(MANAGEMENT_ROLES))
 
@@ -113,14 +126,28 @@ definePageMeta({
         </CardHeader>
 
         <CardContent class="p-6 pt-4">
-          <div class="space-y-5">
-            <div v-for="item in distribution" :key="item.name" class="space-y-2">
-              <div class="flex items-center justify-between text-sm">
-                <span class="font-semibold text-slate-700">{{ item.name }}</span>
-                <span class="text-xs font-bold text-slate-500">{{ item.value }}%</span>
+          <div class="grid gap-6 lg:grid-cols-[auto,1fr] lg:items-center">
+            <div class="mx-auto flex h-44 w-44 items-center justify-center rounded-full border-[14px] border-slate-100 bg-white shadow-inner">
+              <div class="flex h-36 w-36 items-center justify-center rounded-full" :style="distributionChartStyle">
+                <div class="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-white shadow-sm">
+                  <span class="text-2xl font-black tracking-tight text-slate-900">{{ stats.totalAssets }}</span>
+                  <span class="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500">Unit</span>
+                </div>
               </div>
-              <div class="h-2.5 rounded-full bg-slate-100">
-                <div :class="['h-full rounded-full transition-all duration-700', item.color]" :style="{ width: `${item.value}%` }" />
+            </div>
+
+            <div class="space-y-4">
+              <div v-for="item in distribution" :key="item.name" class="space-y-2">
+                <div class="flex items-center justify-between text-sm">
+                  <div class="flex items-center gap-2">
+                    <span :class="['h-2.5 w-2.5 rounded-full', item.color]" />
+                    <span class="font-semibold text-slate-700">{{ item.name }}</span>
+                  </div>
+                  <span class="text-xs font-bold text-slate-500">{{ item.value }}%</span>
+                </div>
+                <div class="h-2.5 rounded-full bg-slate-100">
+                  <div :class="['h-full rounded-full transition-all duration-700', item.color]" :style="{ width: `${item.value}%` }" />
+                </div>
               </div>
             </div>
           </div>
