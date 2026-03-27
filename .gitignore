@@ -4,7 +4,11 @@
 .nuxt
 .nitro
 .cache
+.vite
+.vercel
+.netlify
 dist
+coverage
 
 # Node dependencies
 node_modules
@@ -12,11 +16,17 @@ node_modules
 # Logs
 logs
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
 # Misc
 .DS_Store
 .fleet
 .idea
+.vscode
+*.local
 
 # Local env files
 .env
