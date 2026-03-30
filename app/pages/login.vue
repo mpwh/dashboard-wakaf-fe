@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const auth = useAuth()
+const mockDb = useMockDb()
 const route = useRoute()
 
 const username = ref('')
@@ -42,10 +43,17 @@ const submit = async () => {
     await auth.login(username.value, password.value)
     await navigateTo(redirectTo.value)
   } catch (error: any) {
-    formError.value = error?.data?.detail || 'Login gagal. Periksa username/password.'
+    formError.value = error?.data?.detail || error?.message || 'Login gagal. Periksa username/password.'
   } finally {
     isSubmitting.value = false
   }
+}
+
+const resetDemoAccounts = () => {
+  mockDb.resetSeedData()
+  selectedQuickRole.value = 'super_admin'
+  applyQuickRole()
+  formError.value = ''
 }
 </script>
 
@@ -114,6 +122,14 @@ const submit = async () => {
           class="h-11 w-full rounded-xl bg-emerald-700 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {{ isSubmitting ? 'Memproses...' : 'Masuk' }}
+        </button>
+
+        <button
+          type="button"
+          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+          @click="resetDemoAccounts"
+        >
+          Reset Akun Demo (Super Admin)
         </button>
       </form>
     </section>
