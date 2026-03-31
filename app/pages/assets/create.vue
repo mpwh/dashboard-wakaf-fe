@@ -6,8 +6,10 @@ import {
   Package, 
   Info, 
   Image as ImageIcon,
+  Check,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Boxes
 } from 'lucide-vue-next'
 import { Button } from '~/components/ui/button'
 import RoleAccessNote from '~/components/auth/RoleAccessNote.vue'
@@ -100,46 +102,76 @@ definePageMeta({
 </script>
 
 <template>
-  <div class="space-y-10 max-w-4xl mx-auto animate-in slide-in-from-bottom-6 duration-700 pb-32">
-    <!-- Header -->
-    <div class="flex items-center gap-6">
-      <Button variant="ghost" size="icon" @click="router.back()" class="h-12 w-12 rounded-2xl bg-card border shadow-sm hover:text-primary transition-all">
-        <ChevronLeft class="h-6 w-6" />
-      </Button>
-      <div class="space-y-1">
-        <h1 class="text-4xl font-extrabold tracking-tight text-foreground">Tambah Mauquf Baru</h1>
-        <p class="text-muted-foreground font-medium">Lengkapi informasi untuk mendaftarkan mauquf baru.</p>
-        <RoleAccessNote :roles="MANAGEMENT_ROLES" />
-      </div>
-    </div>
-
-    <!-- Stepper Indicator -->
-    <div class="grid grid-cols-3 gap-4 md:gap-8">
-      <div 
-        v-for="step in steps" 
-        :key="step.id"
-        :class="[
-          'relative p-5 rounded-[2rem] border transition-all duration-500',
-          currentStep === step.id ? 'border-primary/30 bg-primary/[0.03] shadow-lg shadow-primary/5' : 'border-muted/50 bg-card'
-        ]"
-      >
-        <div class="flex items-center gap-4">
-          <div :class="[
-            'h-12 w-12 rounded-2xl flex items-center justify-center transition-all duration-500 shadow-sm',
-            currentStep >= step.id ? 'bg-primary text-primary-foreground rotate-0' : 'bg-muted text-muted-foreground -rotate-6'
-          ]">
-            <component :is="step.icon" class="h-6 w-6" />
+  <div class="space-y-8 animate-in fade-in duration-500 pb-20">
+    <!-- Header Section -->
+    <section class="rounded-3xl border border-emerald-100 bg-gradient-to-r from-emerald-50 via-white to-sky-50 p-6 shadow-sm">
+      <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div class="space-y-2">
+          <p class="text-xs font-black uppercase tracking-[0.2em] text-emerald-700">Workspace</p>
+          <div class="flex items-center gap-3">
+            <NuxtLink to="/assets">
+              <Button variant="outline" size="icon" class="h-11 w-11 rounded-full border-slate-200 bg-white hover:bg-slate-50 transition-all text-slate-500 hover:text-emerald-700">
+                <ChevronLeft class="h-5 w-5" />
+              </Button>
+            </NuxtLink>
+            <div class="rounded-full bg-emerald-100 p-2.5 text-emerald-700 shadow-sm shadow-emerald-100">
+              <Boxes class="h-6 w-6" />
+            </div>
+            <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Form Manajemen Aset</h1>
           </div>
-          <div class="hidden md:block overflow-hidden">
-            <p class="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Step {{ step.id }}</p>
-            <p class="text-sm font-bold truncate">{{ step.title }}</p>
-          </div>
-          <div v-if="currentStep > step.id" class="ml-auto h-6 w-6 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-200">
-             <CheckCircle2 class="text-white h-4 w-4" />
-          </div>
+          <p class="max-w-2xl text-sm font-medium text-slate-600">
+            Formulir wizard untuk melengkapi data aset fisik dan dokumen manajemen dari aset wakaf yang telah diikrarkan.
+          </p>
+          <RoleAccessNote :roles="MANAGEMENT_ROLES" />
         </div>
       </div>
-    </div>
+    </section>
+
+    <!-- Compact Modern Stepper -->
+    <section class="max-w-4xl mx-auto mb-6">
+      <div class="flex items-center justify-between gap-2 overflow-x-auto pb-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        <template v-for="(step, index) in steps" :key="step.id">
+          <!-- Step Item -->
+          <div 
+            class="flex items-center gap-2 transition-all duration-300"
+            :class="[
+              currentStep === step.id ? 'opacity-100' : 'opacity-70 grayscale-0',
+              currentStep < step.id ? 'grayscale opacity-50' : ''
+            ]"
+          >
+            <div 
+              class="flex items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-4 transition-all duration-500"
+              :class="[
+                currentStep === step.id ? 'bg-emerald-50 border border-emerald-200/60 shadow-sm' : 'bg-transparent'
+              ]"
+            >
+              <div 
+                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-black transition-all duration-500"
+                :class="[
+                  currentStep === step.id ? 'bg-emerald-600 text-white shadow-md shadow-emerald-200 scale-105' : 
+                  currentStep > step.id ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400 border border-slate-200'
+                ]"
+              >
+                <Check v-if="currentStep > step.id" class="h-3.5 w-3.5" />
+                <span v-else>{{ step.id }}</span>
+              </div>
+              <span 
+                class="whitespace-nowrap text-xs md:text-sm font-bold tracking-tight"
+                :class="[
+                  currentStep === step.id ? 'text-emerald-800' : 
+                  currentStep > step.id ? 'text-slate-700' : 'text-slate-500'
+                ]"
+              >
+                {{ step.title }}
+              </span>
+            </div>
+          </div>
+          
+          <!-- Connector Line -->
+          <div v-if="index !== steps.length - 1" class="flex-1 h-px min-w-[20px] transition-colors duration-500" :class="currentStep > step.id ? 'bg-emerald-400' : 'bg-slate-200'"></div>
+        </template>
+      </div>
+    </section>
 
     <!-- Live Preview Code -->
     <Card class="rounded-[2.5rem] border-none bg-gradient-to-br from-primary to-emerald-800 shadow-2xl shadow-primary/20 overflow-hidden relative group">
@@ -163,149 +195,169 @@ definePageMeta({
     </Card>
 
     <!-- Form Content -->
-    <div class="bg-card/50 backdrop-blur-sm rounded-[3rem] p-4 md:p-10 border border-muted/50 shadow-xl shadow-slate-200/50">
-      <transition 
-        enter-active-class="transition duration-500 ease-out"
-        enter-from-class="transform translate-y-8 opacity-0"
-        enter-to-class="transform translate-y-0 opacity-100"
-        leave-active-class="transition duration-300 ease-in"
-        leave-from-class="transform translate-y-0 opacity-100"
-        leave-to-class="transform -translate-y-8 opacity-0"
-        mode="out-in"
-      >
+    <div class="mx-auto max-w-4xl relative overflow-hidden rounded-3xl border border-slate-200/70 bg-white shadow-sm transition-all duration-300">
+      <CardContent class="p-6 md:p-10 min-h-[400px]">
         <div :key="currentStep" class="grid gap-8">
           <!-- STEP 1: Categories -->
-          <div v-if="currentStep === 1" class="grid gap-8 md:grid-cols-2 animate-in fade-in duration-700">
-            <div class="space-y-3">
-              <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Lokasi Bilistiwa</label>
-              <select v-model="form.location" class="w-full h-14 rounded-2xl border bg-background px-4 text-sm font-bold focus:ring-4 focus:ring-primary/10 hover:border-primary/30 transition-all outline-none appearance-none">
-                <option v-for="opt in options.locations" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-              </select>
+          <div v-if="currentStep === 1" class="animate-in slide-in-from-right-8 fade-in duration-500">
+            <div class="mb-8">
+              <h2 class="text-2xl font-black text-slate-900">Kategori</h2>
+              <p class="text-sm font-medium text-slate-500">Pilih jenis & lokasi mauquf.</p>
             </div>
-            <div class="space-y-3">
-              <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Macam Harta Wakaf</label>
-              <select v-model="form.harta" class="w-full h-14 rounded-2xl border bg-background px-4 text-sm font-bold focus:ring-4 focus:ring-primary/10 hover:border-primary/30 transition-all outline-none appearance-none">
-                <option v-for="opt in options.harta" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-              </select>
-            </div>
-            <div class="space-y-3">
-              <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Jenis Mauquf</label>
-              <select v-model="form.jenis" class="w-full h-14 rounded-2xl border bg-background px-4 text-sm font-bold focus:ring-4 focus:ring-primary/10 hover:border-primary/30 transition-all outline-none appearance-none">
-                <option v-for="opt in options.jenis" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-              </select>
-            </div>
-            <div class="space-y-3">
-              <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Nama Mauquf</label>
-              <select v-model="form.nama" class="w-full h-14 rounded-2xl border bg-background px-4 text-sm font-bold focus:ring-4 focus:ring-primary/10 hover:border-primary/30 transition-all outline-none appearance-none">
-                <option v-for="opt in options.namaProduk" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-              </select>
+            <div class="grid gap-6 md:grid-cols-2">
+              <div class="space-y-2">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Lokasi Bilistiwa</label>
+                <div class="relative">
+                  <select v-model="form.location" class="flex h-12 w-full appearance-none items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400">
+                    <option v-for="opt in options.locations" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Macam Harta Wakaf</label>
+                <div class="relative">
+                  <select v-model="form.harta" class="flex h-12 w-full appearance-none items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400">
+                    <option v-for="opt in options.harta" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Jenis Mauquf</label>
+                <div class="relative">
+                  <select v-model="form.jenis" class="flex h-12 w-full appearance-none items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400">
+                    <option v-for="opt in options.jenis" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Nama Mauquf</label>
+                <div class="relative">
+                  <select v-model="form.nama" class="flex h-12 w-full appearance-none items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400">
+                    <option v-for="opt in options.namaProduk" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                  </select>
+                </div>
+              </div>
             </div>
           </div>
 
           <!-- STEP 2: Details -->
-          <div v-if="currentStep === 2" class="space-y-10 animate-in fade-in duration-700">
-            <div class="grid gap-8 md:grid-cols-3">
-              <div class="space-y-3">
-                <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Semester</label>
-                <select v-model="form.semester" class="w-full h-14 rounded-2xl border bg-background px-4 text-sm font-bold focus:ring-4 focus:ring-primary/10 outline-none">
-                  <option v-for="opt in options.semester" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                </select>
-              </div>
-              <div class="space-y-3">
-                <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Tahun (2 Digit)</label>
-                <Input v-model="form.tahun" placeholder="25" class="h-14 rounded-2xl text-center font-black text-lg" />
-              </div>
-              <div class="space-y-3">
-                <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Nomor Urut</label>
-                <Input v-model="form.urut" readonly class="h-14 rounded-2xl bg-muted/50 border-none text-center font-black text-lg text-primary" />
-              </div>
+          <div v-if="currentStep === 2" class="animate-in slide-in-from-right-8 fade-in duration-500">
+            <div class="mb-8">
+              <h2 class="text-2xl font-black text-slate-900">Detail</h2>
+              <p class="text-sm font-medium text-slate-500">Informasi mauquf & wakif yang lebih mendetail.</p>
             </div>
-
-            <div class="h-px bg-gradient-to-r from-transparent via-muted-foreground/20 to-transparent"></div>
-
-            <div class="grid gap-8 md:grid-cols-2">
-               <div class="space-y-3">
-                 <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Nama Barang/Mauquf</label>
-                 <Input v-model="form.namaBarang" placeholder="Deskripsi lengkap mauquf" class="h-14 rounded-2xl px-6 font-bold" />
-               </div>
-               <div class="space-y-3">
-                 <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Nama Wakif</label>
-                 <Input v-model="form.wakif" placeholder="Pemberi wakaf" class="h-14 rounded-2xl px-6 font-bold" />
-               </div>
-               <div class="space-y-3">
-                 <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Penerima Manfaat</label>
-                 <Input v-model="form.penerimaManfaat" placeholder="Instansi / Lembaga" class="h-14 rounded-2xl px-6 font-bold" />
-               </div>
-               <div class="space-y-3">
-                <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Kondisi Mauquf</label>
-                <select v-model="form.kondisi" class="w-full h-14 rounded-2xl border bg-background px-6 text-sm font-bold focus:ring-4 focus:ring-primary/10 outline-none appearance-none">
-                  <option v-for="opt in options.kondisi" :key="opt" :value="opt">{{ opt }}</option>
-                </select>
+            <div class="space-y-10">
+              <div class="grid gap-6 md:grid-cols-3">
+                <div class="space-y-2">
+                  <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Semester</label>
+                  <div class="relative">
+                    <select v-model="form.semester" class="flex h-12 w-full appearance-none items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 outline-none transition-all focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400">
+                      <option v-for="opt in options.semester" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="space-y-2">
+                  <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Tahun (2 Digit)</label>
+                  <Input v-model="form.tahun" placeholder="25" />
+                </div>
+                <div class="space-y-2">
+                  <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Nomor Urut</label>
+                  <Input v-model="form.urut" readonly class="bg-slate-50 text-slate-500" />
+                </div>
               </div>
-              <div class="space-y-3 md:col-span-2">
-                 <label class="text-sm font-black uppercase tracking-widest text-muted-foreground ml-1">Estimasi Nilai (IDR)</label>
-                 <Input type="number" v-model="form.nilai" placeholder="0" class="h-16 rounded-3xl px-8 font-black text-2xl text-emerald-600 bg-emerald-50/30 border-emerald-100" />
-               </div>
+
+              <div class="h-px bg-slate-100"></div>
+
+              <div class="grid gap-6 md:grid-cols-2">
+                 <div class="space-y-2">
+                   <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Nama Barang/Mauquf</label>
+                   <Input v-model="form.namaBarang" placeholder="Deskripsi lengkap mauquf" />
+                 </div>
+                 <div class="space-y-2">
+                   <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Nama Wakif</label>
+                   <Input v-model="form.wakif" placeholder="Pemberi wakaf" />
+                 </div>
+                 <div class="space-y-2">
+                   <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Penerima Manfaat</label>
+                   <Input v-model="form.penerimaManfaat" placeholder="Instansi / Lembaga" />
+                 </div>
+                 <div class="space-y-2">
+                  <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Kondisi Mauquf</label>
+                  <div class="relative">
+                    <select v-model="form.kondisi" class="flex h-12 w-full appearance-none items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 outline-none transition-all focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400">
+                      <option v-for="opt in options.kondisi" :key="opt" :value="opt">{{ opt }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="space-y-2 md:col-span-2">
+                   <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Estimasi Nilai (IDR)</label>
+                   <Input type="number" v-model="form.nilai" placeholder="0" class="h-12 text-lg font-bold" />
+                 </div>
+              </div>
             </div>
           </div>
 
           <!-- STEP 3: Media -->
-          <div v-if="currentStep === 3" class="space-y-8 animate-in fade-in duration-700">
-            <div class="group relative border-4 border-dashed border-muted/50 rounded-[3rem] p-20 text-center bg-muted/10 hover:bg-primary/[0.02] hover:border-primary/20 transition-all duration-500 overflow-hidden">
-              <div class="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-              <div class="relative z-10">
-                <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-[2rem] bg-background shadow-xl mb-6 transform group-hover:-translate-y-2 transition-transform duration-500">
-                  <ImageIcon class="h-10 w-10 text-primary" />
-                </div>
-                <h3 class="text-2xl font-black text-foreground">Upload Media</h3>
-                <p class="text-muted-foreground font-medium mt-2 mb-10 max-w-xs mx-auto">Pilih foto mauquf atau dokumentasi pendukung untuk verifikasi.</p>
-                <Button variant="outline" class="px-10 h-14 rounded-2xl border-2 font-black uppercase tracking-widest text-xs hover:bg-primary hover:text-white transition-all shadow-lg hover:shadow-primary/30">Pilih File</Button>
-              </div>
+          <div v-if="currentStep === 3" class="animate-in slide-in-from-right-8 fade-in duration-500">
+            <div class="mb-8">
+              <h2 class="text-2xl font-black text-slate-900">Upload Media</h2>
+              <p class="text-sm font-medium text-slate-500">Pilih foto mauquf atau dokumentasi pendukung untuk verifikasi.</p>
             </div>
-            
-            <div class="bg-amber-100/30 border border-amber-200/50 rounded-3xl p-6 flex gap-4 text-amber-900 shadow-sm shadow-amber-950/5">
-               <div class="h-10 w-10 shrink-0 bg-amber-500 text-white rounded-xl flex items-center justify-center shadow-lg shadow-amber-200/50">
-                 <Info class="h-5 w-5" />
-               </div>
-               <div class="space-y-1">
-                 <p class="font-bold">Tips Fotografi</p>
-                 <p class="text-sm font-medium opacity-80 leading-relaxed text-amber-900/80">Pastikan pencahayaan cukup dan foto memperlihatkan nomor seri atau ciri khas mauquf untuk validitas data.</p>
-               </div>
+            <div class="space-y-8">
+              <div class="group relative border-2 border-dashed border-slate-300 rounded-3xl p-16 text-center bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 transition-all duration-300 overflow-hidden">
+                <div class="relative z-10">
+                  <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-sm border border-slate-100 mb-6 group-hover:-translate-y-2 transition-transform duration-300">
+                    <ImageIcon class="h-8 w-8 text-emerald-600" />
+                  </div>
+                  <h3 class="text-xl font-bold text-slate-800">Tarik & Lepas Gambar</h3>
+                  <p class="text-slate-500 font-medium mt-1 mb-8 max-w-xs mx-auto text-sm">Atau klik untuk memilih file manual.</p>
+                  <Button variant="outline" class="px-8 h-12 rounded-xl border border-slate-300 bg-white hover:bg-emerald-50 text-slate-700 font-bold transition-all hover:text-emerald-700">Browse Files</Button>
+                </div>
+              </div>
+              
+              <div class="bg-sky-50 border border-sky-100 rounded-2xl p-5 flex gap-4 text-sky-900 shadow-sm">
+                 <div class="h-10 w-10 shrink-0 bg-sky-100 text-sky-700 rounded-xl flex items-center justify-center">
+                   <Info class="h-5 w-5" />
+                 </div>
+                 <div class="space-y-1">
+                   <p class="font-bold text-sm">Tips Fotografi</p>
+                   <p class="text-xs font-medium opacity-90 leading-relaxed">Pastikan pencahayaan cukup dan foto memperlihatkan nomor seri atau ciri khas mauquf untuk validitas data.</p>
+                 </div>
+              </div>
             </div>
           </div>
         </div>
-      </transition>
-    </div>
+      </CardContent>
 
-    <!-- Navigation Buttons -->
-    <div class="flex items-center justify-between border-t border-dashed pt-10">
-      <Button 
-        variant="outline" 
-        @click="prevStep" 
-        :disabled="currentStep === 1"
-        class="h-14 px-8 rounded-2xl border-2 font-bold shadow-sm disabled:opacity-30 group"
-      >
-        <ChevronLeft class="h-5 w-5 mr-2 group-hover:-translate-x-1 transition-transform" />
-        Kembali
-      </Button>
-
-      <div class="flex gap-4">
+      <!-- Footer Actions -->
+      <div class="border-t border-slate-100 bg-slate-50/50 p-6 flex flex-col-reverse justify-between gap-4 md:flex-row md:items-center">
         <Button 
-          v-if="currentStep < 3"
-          @click="nextStep"
-          class="h-14 px-10 rounded-2xl font-bold shadow-xl shadow-primary/20 transition-all active:scale-95 group"
+          v-if="currentStep > 1" 
+          variant="outline" 
+          class="gap-2 rounded-xl text-slate-600"
+          @click="prevStep"
         >
-          Lanjut
-          <ChevronRight class="h-5 w-5 ml-2 group-hover:translate-x-1 transition-transform" />
+          <ChevronLeft class="h-4 w-4" />
+          Sebelumnya
         </Button>
+        <div v-else class="hidden md:block"></div>
+
         <Button 
-          v-else
-          @click="saveAsset"
-          :disabled="isSubmitting"
-          class="h-14 px-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-xl shadow-emerald-200/50 transition-all active:scale-95 uppercase tracking-widest text-xs"
+          v-if="currentStep < 3" 
+          class="gap-2 rounded-xl px-8"
+          @click="nextStep"
         >
-          <Save v-if="!isSubmitting" class="h-5 w-5 mr-3" />
-          <div v-else class="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin mr-3"></div>
+          Selanjutnya
+          <ChevronRight class="h-4 w-4" />
+        </Button>
+
+        <Button 
+          v-if="currentStep === 3" 
+          class="gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-8"
+          @click="saveAsset"
+        >
+          <Save v-if="!isSubmitting" class="h-4 w-4 mr-1" />
+          <div v-else class="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-1"></div>
           {{ isSubmitting ? 'Processing...' : 'Simpan Mauquf' }}
         </Button>
       </div>

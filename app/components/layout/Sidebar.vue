@@ -12,7 +12,9 @@ import {
   FileStack,
   ChevronLeft, 
   ChevronRight,
-  LogOut
+  LogOut,
+  FolderHeart,
+  LineChart
 } from 'lucide-vue-next'
 import type { RoleId } from '~/lib/rbac'
 import {
@@ -31,9 +33,11 @@ const menuQuery = ref('')
 const navItems = [
   { name: 'Dashboard', icon: LayoutDashboard, path: '/', section: 'utama', allowedRoles: DASHBOARD_ROLES, isEnabled: true },
   { name: 'Control Panel', icon: Shield, path: '/super-admin', section: 'utama', allowedRoles: SUPER_ADMIN_ONLY_ROLES, isEnabled: true },
+  { name: 'Menu Akad', icon: FolderHeart, path: '/akad', section: 'workspace', allowedRoles: ['super_admin', 'admin'], isEnabled: true },
   { name: 'Menu Admin', icon: Shield, path: '/role/admin', section: 'workspace', allowedRoles: ['super_admin', 'admin'], isEnabled: true },
   { name: 'Menu Nazhir', icon: Briefcase, path: '/role/nazhir', section: 'workspace', allowedRoles: ['super_admin', 'admin', 'nazhir'], isEnabled: true },
-  { name: 'Menu Mauquf', icon: Boxes, path: '/assets', section: 'workspace', allowedRoles: ['super_admin', 'admin', 'nazhir'], isEnabled: true },
+  { name: 'Manajemen Aset', icon: Boxes, path: '/assets', section: 'workspace', allowedRoles: ['super_admin', 'admin', 'nazhir'], isEnabled: true },
+  { name: 'Wakaf Produktif', icon: LineChart, path: '/productive-waqf', section: 'workspace', allowedRoles: ['super_admin', 'admin', 'nazhir'], isEnabled: true },
   { name: 'Menu Wakif', icon: HandCoins, path: '/role/wakif', section: 'workspace', allowedRoles: ['super_admin', 'admin', 'wakif'], isEnabled: true },
   { name: "Menu Mauquf 'alaih", icon: HeartHandshake, path: '/role/mauquf-alaih', section: 'workspace', allowedRoles: ['super_admin', 'admin', 'nazhir', 'mauquf_alaih'], isEnabled: true },
   { name: 'Pengaturan', icon: Settings, path: '/settings', section: 'referensi', allowedRoles: ['super_admin', 'admin'], isEnabled: true },
@@ -42,9 +46,9 @@ const navItems = [
 ]
 
 const roleMenuMap: Record<RoleId, string[]> = {
-  super_admin: ['/', '/super-admin', '/role/admin', '/role/nazhir', '/assets', '/role/wakif', '/role/mauquf-alaih', '/settings', '/design-system', '/erd-cheat-sheet'],
-  admin: ['/', '/role/admin', '/role/nazhir', '/assets', '/role/wakif', '/role/mauquf-alaih', '/settings', '/design-system', '/erd-cheat-sheet'],
-  nazhir: ['/', '/role/nazhir', '/assets', '/role/mauquf-alaih'],
+  super_admin: ['/', '/super-admin', '/akad', '/role/admin', '/role/nazhir', '/assets', '/productive-waqf', '/role/wakif', '/role/mauquf-alaih', '/settings', '/design-system', '/erd-cheat-sheet'],
+  admin: ['/', '/akad', '/role/admin', '/role/nazhir', '/assets', '/productive-waqf', '/role/wakif', '/role/mauquf-alaih', '/settings', '/design-system', '/erd-cheat-sheet'],
+  nazhir: ['/', '/role/nazhir', '/assets', '/productive-waqf', '/role/mauquf-alaih'],
   wakif: ['/', '/role/wakif'],
   mauquf_alaih: ['/', '/role/mauquf-alaih'],
 }
