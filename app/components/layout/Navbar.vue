@@ -1,9 +1,36 @@
 <script setup lang="ts">
-import { Search, Bell, Settings } from 'lucide-vue-next'
+import { Search, Bell, Settings, PanelLeftClose, PanelLeftOpen, Menu } from 'lucide-vue-next'
+
+const auth = useAuth()
+const isCollapsed = useState<boolean>('sidebar.collapsed', () => false)
+const isMobileOpen = useState<boolean>('sidebar.mobileOpen', () => false)
+
+const userContextLabel = computed(() => {
+  if (!auth.user.value) return 'No context'
+
+  const org = auth.user.value.organization?.name || 'No Organization'
+  const branch = auth.user.value.branch?.name || 'No Branch'
+  return `${org} • ${branch}`
+})
 </script>
 
 <template>
   <header class="sticky top-0 z-30 flex h-20 items-center gap-4 border-b bg-background/60 px-8 backdrop-blur-xl">
+    <button
+      class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-200 hover:text-emerald-700 lg:hidden"
+      @click="isMobileOpen = true"
+    >
+      <Menu class="h-5 w-5" />
+    </button>
+
+    <button
+      class="hidden h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-200 hover:text-emerald-700 lg:inline-flex"
+      @click="isCollapsed = !isCollapsed"
+    >
+      <PanelLeftOpen v-if="isCollapsed" class="h-5 w-5" />
+      <PanelLeftClose v-else class="h-5 w-5" />
+    </button>
+
     <!-- Search Bar -->
     <div class="flex flex-1 items-center max-w-md">
       <div class="relative w-full group">
@@ -31,10 +58,10 @@ import { Search, Bell, Settings } from 'lucide-vue-next'
 
       <div class="flex items-center gap-3 pl-2">
         <div class="hidden md:flex flex-col items-end">
-          <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Status</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Context</span>
           <span class="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            System Online
+            {{ userContextLabel }}
           </span>
         </div>
       </div>

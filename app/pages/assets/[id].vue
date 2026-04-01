@@ -12,10 +12,12 @@ import {
 } from 'lucide-vue-next'
 import { useAssets } from '~/composables/useAssets'
 import { Button } from '~/components/ui/button'
+import RoleAccessNote from '~/components/auth/RoleAccessNote.vue'
 import Badge from '~/components/ui/badge/Badge.vue'
 import Card from '~/components/ui/card/Card.vue'
 import CardHeader from '~/components/ui/card/CardHeader.vue'
 import CardContent from '~/components/ui/card/CardContent.vue'
+import { MANAGEMENT_ROLES } from '~/lib/rbac'
 
 const route = useRoute()
 const { assets, formatCurrency } = useAssets()
@@ -32,6 +34,10 @@ const getStatusVariant = (status: string) => {
     default: return 'secondary'
   }
 }
+
+definePageMeta({
+  allowedRoles: MANAGEMENT_ROLES
+})
 </script>
 
 <template>
@@ -55,6 +61,9 @@ const getStatusVariant = (status: string) => {
           <div class="flex items-center gap-2 mt-1">
             <Badge :variant="getStatusVariant(asset.status)">{{ asset.status }}</Badge>
             <span class="text-sm text-muted-foreground">Kode: {{ asset.id }}</span>
+          </div>
+          <div class="mt-2">
+            <RoleAccessNote :roles="MANAGEMENT_ROLES" />
           </div>
         </div>
       </div>
