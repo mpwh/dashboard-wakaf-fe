@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import Sidebar from '~/components/layout/Sidebar.vue'
 import Navbar from '~/components/layout/Navbar.vue'
+import DevRoleSwitcher from '~/components/dev/DevRoleSwitcher.vue'
 
 const isCollapsed = useState<boolean>('sidebar.collapsed', () => false)
+const isDev = import.meta.dev
 </script>
 
 <template>
@@ -23,6 +25,9 @@ const isCollapsed = useState<boolean>('sidebar.collapsed', () => false)
         </div>
       </main>
     </div>
+
+    <!-- Dev-only floating role switcher panel -->
+    <DevRoleSwitcher v-if="isDev" />
   </div>
 </template>
 

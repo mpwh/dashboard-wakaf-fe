@@ -1,21 +1,13 @@
-import crypto from 'node:crypto'
-
-// Polyfill crypto.hash for compatibility with Vite 6/7 on older Node.js versions
-if (!crypto.hash) {
-  // @ts-ignore
-  crypto.hash = (algorithm, data, outputEncoding) => {
-    const hash = crypto.createHash(algorithm).update(data)
-    return outputEncoding ? hash.digest(outputEncoding) : hash.digest()
-  }
-}
+const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {}
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
   runtimeConfig: {
+    backendBaseURL: env.NUXT_BACKEND_BASE_URL || env.BACKEND_BASE_URL || 'https://api-dashboard-wakaf.kareemstudio.dev',
     public: {
-      apiBase: 'http://127.0.0.1:8000',
+      apiBase: env.NUXT_PUBLIC_API_BASE || '',
     },
   },
   css: ['~/assets/css/tailwind.css'],

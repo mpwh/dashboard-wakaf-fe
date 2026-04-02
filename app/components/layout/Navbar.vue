@@ -1,21 +1,15 @@
 <script setup lang="ts">
-import { Search, Bell, Settings, PanelLeftClose, PanelLeftOpen, Menu } from 'lucide-vue-next'
+import { Search, Bell, PanelLeftClose, PanelLeftOpen, Menu } from 'lucide-vue-next'
+import RoleSwitcher from '~/components/layout/RoleSwitcher.vue'
 
-const auth = useAuth()
 const isCollapsed = useState<boolean>('sidebar.collapsed', () => false)
 const isMobileOpen = useState<boolean>('sidebar.mobileOpen', () => false)
-
-const userContextLabel = computed(() => {
-  if (!auth.user.value) return 'No context'
-
-  const org = auth.user.value.organization?.name || 'No Organization'
-  const branch = auth.user.value.branch?.name || 'No Branch'
-  return `${org} • ${branch}`
-})
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 flex h-20 items-center gap-4 border-b bg-background/60 px-8 backdrop-blur-xl">
+  <header class="sticky top-0 z-30 flex h-20 items-center gap-4 border-b bg-background/60 px-6 backdrop-blur-xl">
+
+    <!-- Mobile hamburger -->
     <button
       class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-200 hover:text-emerald-700 lg:hidden"
       @click="isMobileOpen = true"
@@ -23,6 +17,7 @@ const userContextLabel = computed(() => {
       <Menu class="h-5 w-5" />
     </button>
 
+    <!-- Desktop sidebar toggle -->
     <button
       class="hidden h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-200 hover:text-emerald-700 lg:inline-flex"
       @click="isCollapsed = !isCollapsed"
@@ -43,28 +38,19 @@ const userContextLabel = computed(() => {
       </div>
     </div>
 
-    <!-- Right Side Actions -->
+    <!-- Right Side -->
     <div class="flex items-center gap-3 ml-auto">
+
+      <!-- Notifications -->
       <button class="relative rounded-xl p-2.5 text-muted-foreground hover:bg-primary/5 hover:text-primary transition-all duration-200">
         <Bell class="h-5 w-5" />
-        <span class="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-destructive border-2 border-background"></span>
+        <span class="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-destructive border-2 border-background" />
       </button>
 
-      <button class="rounded-xl p-2.5 text-muted-foreground hover:bg-primary/5 hover:text-primary transition-all duration-200">
-        <Settings class="h-5 w-5" />
-      </button>
+      <div class="h-8 w-px bg-border/50" />
 
-      <div class="h-8 w-px bg-border/50 mx-2"></div>
-
-      <div class="flex items-center gap-3 pl-2">
-        <div class="hidden md:flex flex-col items-end">
-          <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Context</span>
-          <span class="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            {{ userContextLabel }}
-          </span>
-        </div>
-      </div>
+      <!-- Role Switcher – single scope indicator in navbar -->
+      <RoleSwitcher />
     </div>
   </header>
 </template>

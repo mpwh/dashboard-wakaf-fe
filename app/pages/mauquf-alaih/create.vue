@@ -1,150 +1,82 @@
 <script setup lang="ts">
-import { ArrowLeft, CheckCircle2, Save, UserPlus } from 'lucide-vue-next'
-import RoleAccessNote from '~/components/auth/RoleAccessNote.vue'
+import { ref } from 'vue'
+import { ChevronLeft, Save } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
+import { MANAGEMENT_ROLES } from '~/lib/rbac'
+
 import Button from '~/components/ui/button/Button.vue'
 import Card from '~/components/ui/card/Card.vue'
-import CardContent from '~/components/ui/card/CardContent.vue'
 import CardHeader from '~/components/ui/card/CardHeader.vue'
+import CardContent from '~/components/ui/card/CardContent.vue'
 import Input from '~/components/ui/input/Input.vue'
 
-const allowedRoles = ['super_admin', 'admin', 'nazhir']
-
-const form = reactive({
-  namaPenerima: '',
-  jenisPenerima: 'Lembaga',
-  programManfaat: '',
-  lokasiManfaat: '',
-  kontak: '',
-  penanggungJawab: '',
-  status: 'Aktif',
-  catatan: '',
-})
-
-const isSubmitting = ref(false)
-const isSaved = ref(false)
-
-const submit = async () => {
-  isSubmitting.value = true
-  isSaved.value = false
-
-  await new Promise(resolve => setTimeout(resolve, 500))
-
-  isSubmitting.value = false
-  isSaved.value = true
-}
-
 definePageMeta({
-  allowedRoles,
+  allowedRoles: MANAGEMENT_ROLES,
 })
+
+const router = useRouter()
+const { createItem, errorMessage, isLoading } = useMauqufAlaih()
+
+const form = ref({
+  name: '',
+  mauquf_alaih_type: 'individual' as 'individual' | 'group_institution',
+  description: '',
+})
+
+const submitForm = async () => {
+  const success = await createItem(form.value)
+  if (success) {
+    router.push('/mauquf-alaih/list')
+  }
+}
 </script>
 
 <template>
-  <div class="space-y-8 animate-in fade-in duration-500">
-    <section class="rounded-3xl border border-emerald-100 bg-gradient-to-r from-emerald-50 via-white to-sky-50 p-6 shadow-sm">
-      <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div class="space-y-2">
-          <p class="text-xs font-black uppercase tracking-[0.2em] text-emerald-700">Mauquf Alaih</p>
-          <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Tambah Penerima Baru</h1>
-          <p class="max-w-2xl text-sm font-medium text-slate-600">
-            Form ini dipakai untuk mendaftarkan penerima manfaat baru agar penyaluran wakaf lebih terstruktur.
-          </p>
-          <RoleAccessNote :roles="allowedRoles" />
-        </div>
-
-        <NuxtLink to="/role/mauquf-alaih" class="inline-flex">
-          <Button variant="outline" class="gap-2 rounded-xl px-5">
-            <ArrowLeft class="h-4 w-4" />
-            Kembali
-          </Button>
-        </NuxtLink>
+  <div class="space-y-6 animate-in fade-in duration-500 max-w-3xl mx-auto">
+    <div class="flex items-center gap-4">
+      <Button variant="ghost" size="icon" @click="router.back()">
+        <ChevronLeft class="h-5 w-5 text-slate-500" />
+      </Button>
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Tambah Mauquf 'Alaih</h1>
+        <p class="text-sm font-medium text-slate-500">Isi formulir pendaftaran hak penerima manfaat wakaf.</p>
       </div>
-    </section>
+    </div>
 
-    <Card class="rounded-3xl border-slate-200/70 bg-white shadow-sm">
-      <CardHeader class="p-6 pb-2">
-        <div class="flex items-center gap-2">
-          <UserPlus class="h-4 w-4 text-emerald-700" />
-          <h3 class="text-xl font-extrabold tracking-tight text-slate-900">Form Penerima Manfaat</h3>
-        </div>
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Lengkapi data inti penerima</p>
+    <Card class="rounded-3xl border-slate-200/70 shadow-sm">
+      <CardHeader class="border-b border-slate-100 p-6 bg-slate-50/50">
+        <h3 class="font-bold text-slate-900">Data Penerima Manfaat</h3>
       </CardHeader>
+      <CardContent class="p-6">
+        <div v-if="errorMessage" class="mb-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+          {{ errorMessage }}
+        </div>
 
-      <CardContent class="p-6 pt-4">
-        <form class="grid gap-4 md:grid-cols-2" @submit.prevent="submit">
-          <div class="space-y-2 md:col-span-2">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Nama Penerima</label>
-            <Input v-model="form.namaPenerima" placeholder="Contoh: Yayasan Harapan Umat" class="h-11 rounded-xl" required />
+        <form @submit.prevent="submitForm" class="space-y-5">
+          <div class="space-y-1.5">
+            <label class="text-sm font-bold text-slate-700">Nama Penerima / Lembaga <span class="text-rose-500">*</span></label>
+            <Input v-model="form.name" required placeholder="Siapa yang menerima manfaat wakaf..." class="h-11 rounded-xl" />
           </div>
 
-          <div class="space-y-2">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Jenis Penerima</label>
-            <select
-              v-model="form.jenisPenerima"
-              class="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
-            >
-              <option>Individu</option>
-              <option>Lembaga</option>
-              <option>Komunitas</option>
-              <option>Pesantren</option>
+          <div class="space-y-1.5">
+            <label class="text-sm font-bold text-slate-700">Tipe Penerima <span class="text-rose-500">*</span></label>
+            <select v-model="form.mauquf_alaih_type" required class="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+              <option value="individual">Individu / Perorangan</option>
+              <option value="group_institution">Kelompok / Institusi (Group/Institution)</option>
             </select>
           </div>
 
-          <div class="space-y-2">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Status</label>
-            <select
-              v-model="form.status"
-              class="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
-            >
-              <option>Aktif</option>
-              <option>Menunggu Verifikasi</option>
-              <option>Nonaktif</option>
-            </select>
+          <div class="space-y-1.5">
+            <label class="text-sm font-bold text-slate-700">Catatan/Profil Tanggungan</label>
+            <textarea v-model="form.description" rows="4" class="flex w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="Kondisi riil penerima, alasan prioritas, dll..." />
           </div>
 
-          <div class="space-y-2">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Program Manfaat</label>
-            <Input v-model="form.programManfaat" placeholder="Contoh: Beasiswa Santri" class="h-11 rounded-xl" required />
-          </div>
-
-          <div class="space-y-2">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Lokasi Manfaat</label>
-            <Input v-model="form.lokasiManfaat" placeholder="Contoh: Situdaun" class="h-11 rounded-xl" required />
-          </div>
-
-          <div class="space-y-2">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Kontak</label>
-            <Input v-model="form.kontak" placeholder="No. HP / email" class="h-11 rounded-xl" />
-          </div>
-
-          <div class="space-y-2">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Penanggung Jawab</label>
-            <Input v-model="form.penanggungJawab" placeholder="Nama PIC" class="h-11 rounded-xl" />
-          </div>
-
-          <div class="space-y-2 md:col-span-2">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Catatan Tambahan</label>
-            <textarea
-              v-model="form.catatan"
-              rows="4"
-              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
-              placeholder="Catatan verifikasi, kebutuhan khusus, atau keterangan manfaat"
-            />
-          </div>
-
-          <div class="md:col-span-2 flex flex-wrap items-center gap-3 pt-2">
-            <Button type="submit" class="gap-2 rounded-xl px-5" :disabled="isSubmitting">
+          <div class="pt-4 flex justify-end gap-3 border-t border-slate-100">
+            <Button type="button" variant="outline" class="rounded-xl h-11 px-6" @click="router.back()">Batal</Button>
+            <Button type="submit" class="rounded-xl h-11 px-8 gap-2 bg-rose-600 hover:bg-rose-700 text-white" :disabled="isLoading">
               <Save class="h-4 w-4" />
-              {{ isSubmitting ? 'Menyimpan...' : 'Simpan Penerima' }}
+              {{ isLoading ? 'Menyimpan...' : 'Simpan Data' }}
             </Button>
-
-            <NuxtLink to="/role/mauquf-alaih" class="inline-flex">
-              <Button type="button" variant="outline" class="rounded-xl px-5">Batal</Button>
-            </NuxtLink>
-
-            <p v-if="isSaved" class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700">
-              <CheckCircle2 class="h-4 w-4" />
-              Data penerima berhasil disimpan (mode dummy).
-            </p>
           </div>
         </form>
       </CardContent>

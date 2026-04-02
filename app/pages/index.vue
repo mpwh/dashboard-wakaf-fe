@@ -7,18 +7,28 @@ import {
   Package,
   TrendingUp,
   Users,
+  Building2,
+  GitBranch,
+  Globe,
+  LineChart,
+  ClipboardList,
 } from 'lucide-vue-next'
 import Card from '~/components/ui/card/Card.vue'
 import CardHeader from '~/components/ui/card/CardHeader.vue'
 import CardContent from '~/components/ui/card/CardContent.vue'
 import RoleAccessNote from '~/components/auth/RoleAccessNote.vue'
 import { useAssets } from '~/composables/useAssets'
-import { DASHBOARD_ROLES, MANAGEMENT_ROLES } from '~/lib/rbac'
+import { useProductiveWaqfDashboard, useAuditLogs } from '~/composables/useProductiveWaqfModules'
+import { DASHBOARD_ROLES, MANAGEMENT_ROLES, SCOPE_LEVEL_COLORS, ROLE_LABELS } from '~/lib/rbac'
 
-const { stats, formatCurrency } = useAssets()
 const auth = useAuth()
+const scope = useScope()
+const { stats, formatCurrency } = useAssets()
+const { productiveSummary, fetchProductiveSummary, isLoading: isSummaryLoading } = useProductiveWaqfDashboard()
+const { items: auditLogs, fetch: fetchAuditLogs, isLoading: isAuditLoading } = useAuditLogs()
 
-const metrics = [
+// Basic metrics from Asset module
+const metrics = computed(() => [
   {
     label: 'Total Aset',
     value: stats.value.totalAssets.toString(),
@@ -51,13 +61,14 @@ const metrics = [
     bg: 'bg-indigo-50',
     desc: 'Kontributor aktif'
   },
-]
+])
 
-const recentActivities = [
-  { type: 'Update', title: 'Perubahan status Mitsubishi Pajero', time: '2 jam yang lalu', user: 'Admin' },
-  { type: 'Entry', title: 'Mauquf baru: Samsung Tablet S6', time: '5 jam yang lalu', user: 'Sistem' },
-  { type: 'Maintenance', title: 'Perawatan Kawasaki KLX 150', time: '1 hari yang lalu', user: 'Nazhir' },
-]
+// Productive Waqf highlight metrics
+const productiveMetrics = computed(() => [
+  { label: 'Usaha Aktif', value: productiveSummary.value?.active_businesses ?? 0, icon: LineChart, color: 'text-blue-700' },
+  { label: 'Total Modal', value: formatCurrency(Number(productiveSummary.value?.total_capital ?? 0)), icon: TrendingUp, color: 'text-emerald-700' },
+  { label: 'Manfaat YTD', value: formatCurrency(Number(productiveSummary.value?.total_distributed_ytd ?? 0)), icon: Users, color: 'text-purple-700' },
+])
 
 const distribution = [
   { name: 'Kendaraan', value: 40, color: 'bg-emerald-600', hex: '#059669' },
@@ -78,7 +89,40 @@ const distributionChartStyle = computed(() => {
   }
 })
 
-const showManagementActions = computed(() => auth.canAccess(MANAGEMENT_ROLES))
+const showManagementActions = computed(() => scope.canEdit.value)
+
+// Scope-aware header
+const scopeColors = computed(() => SCOPE_LEVEL_COLORS[auth.activeScope.value?.level ?? 'org'])
+const scopeLevelIcon = computed(() => {
+  const level = auth.activeScope.value?.level
+  if (level === 'system') return Globe
+  if (level === 'org') return Building2
+  return GitBranch
+})
+const dashboardTitle = computed(() => {
+  if (!auth.activeScope.value) return 'Ringkasan Operasional'
+  const s = auth.activeScope.value
+  if (s.level === 'system') return 'Ringkasan Sistem'
+  if (s.level === 'org') return `Ringkasan Organisasi – ${s.orgName ?? ''}`
+  return `Ringkasan Cabang – ${s.branchName ?? ''}`
+})
+const dashboardSubTitle = computed(() => {
+  if (scope.isOrgLevel.value) return 'Menampilkan data agregat dari semua cabang.'
+  if (scope.isBranchLevel.value) return `Menampilkan data untuk ${auth.activeScope.value?.branchName ?? 'cabang Anda'} saja.`
+  return 'Menampilkan data seluruh sistem.'
+})
+
+const fetchDashboardData = async () => {
+  await Promise.all([
+    fetchProductiveSummary(),
+    fetchAuditLogs({ limit: 5 })
+  ])
+}
+
+// Re-fetch when scope changes
+watch(() => auth.activeScope.value, fetchDashboardData)
+
+onMounted(fetchDashboardData)
 
 definePageMeta({
   allowedRoles: DASHBOARD_ROLES
@@ -87,21 +131,25 @@ definePageMeta({
 
 <template>
   <div class="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-700">
-    <section class="rounded-3xl border border-emerald-100 bg-gradient-to-r from-emerald-50 via-white to-sky-50 p-6 shadow-sm">
+    <!-- Scope-aware header -->
+    <section :class="['rounded-3xl border p-6 shadow-sm bg-gradient-to-r from-white to-slate-50', scopeColors.border]">
       <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div class="space-y-2">
-          <p class="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Dashboard Wakaf</p>
-          <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Ringkasan Operasional Hari Ini</h1>
-          <p class="max-w-2xl text-sm font-medium text-slate-600">Pantau aset, kontribusi wakif, dan aktivitas operasional dalam satu tampilan yang fokus.</p>
+          <!-- Scope badge -->
+          <div :class="['inline-flex items-center gap-2 rounded-xl border px-3 py-1.5', scopeColors.bg, scopeColors.border]">
+            <component :is="scopeLevelIcon" :class="['h-3.5 w-3.5', scopeColors.text]" />
+            <span :class="['text-[10px] font-black uppercase tracking-[0.2em]', scopeColors.text]">
+              {{ auth.activeScope.value ? ROLE_LABELS[auth.activeScope.value.role] : 'Dashboard' }}
+            </span>
+          </div>
+          <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">{{ dashboardTitle }}</h1>
+          <p class="max-w-2xl text-sm font-medium text-slate-500">{{ dashboardSubTitle }}</p>
         </div>
-        <div class="text-xs font-semibold text-slate-500">Update terakhir: realtime</div>
-      </div>
-
-      <div class="mt-4">
-        <RoleAccessNote :roles="DASHBOARD_ROLES" />
+        <div class="text-xs font-semibold text-slate-400">Update terakhir: realtime</div>
       </div>
     </section>
 
+    <!-- Essential Metrics -->
     <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Card v-for="item in metrics" :key="item.label" class="rounded-2xl border border-slate-200/70 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
         <CardContent class="p-5">
@@ -118,7 +166,30 @@ definePageMeta({
       </Card>
     </section>
 
+    <!-- Productive Waqf Overview (New Section) -->
+    <section v-if="scope.isAdmin.value || scope.isOrgLevel.value" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+          <LineChart class="h-5 w-5 text-primary" />
+          Ringkasan Wakaf Produktif
+        </h3>
+        <NuxtLink to="/productive-waqf/list" class="text-xs font-bold text-primary hover:underline">Lihat Semua</NuxtLink>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div v-for="p in productiveMetrics" :key="p.label" class="flex items-center gap-4 rounded-2xl border bg-white p-4 shadow-sm">
+          <div :class="['flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50', p.color]">
+            <component :is="p.icon" class="h-5 w-5" />
+          </div>
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ p.label }}</p>
+            <p class="text-lg font-black text-slate-800">{{ p.value }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="grid gap-6 xl:grid-cols-3">
+      <!-- Distribution Chart -->
       <Card class="xl:col-span-2 rounded-3xl border border-slate-200/70 bg-white shadow-sm">
         <CardHeader class="p-6 pb-2">
           <h3 class="text-xl font-extrabold tracking-tight text-slate-900">Distribusi Mauquf</h3>
@@ -153,16 +224,17 @@ definePageMeta({
           </div>
 
           <div v-if="showManagementActions" class="mt-8 grid gap-3 sm:grid-cols-2">
-            <NuxtLink to="/assets" class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700">
+            <NuxtLink to="/mauquf/list" class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-sm font-bold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700">
               Kelola Mauquf
             </NuxtLink>
-            <button class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-left text-sm font-bold text-slate-700 transition hover:bg-sky-50 hover:text-sky-700">
+            <NuxtLink to="/financial-reports/list" class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-sm font-bold text-slate-700 transition hover:bg-sky-50 hover:text-sky-700">
               Laporan Ringkas
-            </button>
+            </NuxtLink>
           </div>
         </CardContent>
       </Card>
 
+      <!-- Recent Audit Logs -->
       <Card class="rounded-3xl border border-slate-200/70 bg-white shadow-sm">
         <CardHeader class="p-6 pb-2">
           <div class="flex items-center gap-2">
@@ -173,21 +245,31 @@ definePageMeta({
         </CardHeader>
 
         <CardContent class="p-6 pt-2">
-          <div class="space-y-4">
-            <div v-for="activity in recentActivities" :key="activity.title" class="rounded-2xl border border-slate-200/70 bg-slate-50 p-4">
+          <div v-if="isAuditLoading" class="flex justify-center py-10">
+            <div class="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          </div>
+          <div v-else-if="auditLogs.length > 0" class="space-y-4">
+            <div v-for="activity in auditLogs.slice(0, 4)" :key="activity.id" class="rounded-2xl border border-slate-200/70 bg-slate-50 p-4">
               <div class="mb-2 flex items-center justify-between gap-3">
-                <span class="inline-flex items-center rounded-lg bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ activity.type }}</span>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ activity.time }}</span>
+                <span class="inline-flex items-center rounded-lg bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  {{ activity.object_type || 'System' }}
+                </span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  {{ new Date(activity.logged_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) }}
+                </span>
               </div>
-              <p class="text-sm font-bold text-slate-800">{{ activity.title }}</p>
-              <p class="mt-1 text-xs font-semibold text-slate-500">oleh {{ activity.user }}</p>
+              <p class="text-sm font-bold text-slate-800 leading-tight">{{ activity.action }}</p>
+              <p class="mt-1 text-[10px] font-semibold text-slate-500">oleh {{ activity.actor_name || 'System' }}</p>
             </div>
           </div>
+          <div v-else class="py-10 text-center text-xs text-muted-foreground font-medium">
+            Tidak ada aktivitas terbaru.
+          </div>
 
-          <button class="mt-4 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 hover:text-emerald-800">
+          <NuxtLink to="/audit-logs/list" class="mt-4 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 hover:text-emerald-800">
             Lihat seluruh log
             <ArrowUpRight class="h-3.5 w-3.5" />
-          </button>
+          </NuxtLink>
         </CardContent>
       </Card>
     </section>
@@ -195,9 +277,10 @@ definePageMeta({
     <section class="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-4">
       <div class="flex items-center gap-3 text-xs font-semibold text-slate-500">
         <MapPin class="h-4 w-4 text-slate-400" />
-        Scope data dashboard mengikuti organization dan branch user yang login.
+        {{ scope.scopeContextLabel.value }}
       </div>
     </section>
   </div>
 </template>
+
 

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 const auth = useAuth()
-const mockDb = useMockDb()
 const route = useRoute()
 
 const username = ref('')
@@ -50,7 +49,6 @@ const submit = async () => {
 }
 
 const resetDemoAccounts = () => {
-  mockDb.resetSeedData()
   selectedQuickRole.value = 'super_admin'
   applyQuickRole()
   formError.value = ''
@@ -63,8 +61,8 @@ const resetDemoAccounts = () => {
       <p class="text-xs font-black uppercase tracking-[0.25em] text-emerald-100/90">Dashboard Wakaf</p>
       <h1 class="text-3xl font-black leading-tight">Masuk dan kelola organisasi wakaf dengan aman.</h1>
       <p class="text-sm text-emerald-100/90">Role, branch, dan organization context akan dimuat otomatis setelah login.</p>
-      <div class="rounded-2xl border border-white/20 bg-white/10 p-4 text-xs">
-        Mode demo aktif: login dan data dashboard memakai dummy data lokal (tanpa backend API).
+      <div class="rounded-2xl border border-white/20 bg-emerald-800/50 p-4 text-xs">
+        Terkoneksi langsung ke Backend API (Django REST Framework).
       </div>
     </section>
 
@@ -129,7 +127,7 @@ const resetDemoAccounts = () => {
           class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
           @click="resetDemoAccounts"
         >
-          Reset Akun Demo (Super Admin)
+          Isi Cepat Formulir (Super Admin)
         </button>
       </form>
     </section>
