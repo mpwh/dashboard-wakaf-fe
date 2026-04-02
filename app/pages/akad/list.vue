@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ADMIN_ONLY_ROLES } from '~/lib/rbac'
+import { MANAGEMENT_ROLES } from '~/lib/rbac'
 
-definePageMeta({ layout: 'default', allowedRoles: ADMIN_ONLY_ROLES })
+definePageMeta({ layout: 'default', allowedRoles: MANAGEMENT_ROLES })
 await navigateTo('/akad')
 </script>
 

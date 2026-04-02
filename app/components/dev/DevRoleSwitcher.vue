@@ -18,23 +18,13 @@ interface PresetMeta {
 }
 
 const presets: PresetMeta[] = [
-  { key: 'super_admin',      label: 'Super Admin',    sublabel: 'Seluruh Sistem',           level: 'system' },
-  { key: 'org_admin',        label: 'Admin',          sublabel: 'Organisasi – LWP',         level: 'org'    },
-  { key: 'org_nazhir',       label: 'Nazhir',         sublabel: 'Organisasi – LWP',         level: 'org'    },
-  { key: 'org_wakif',        label: 'Wakif',          sublabel: 'Organisasi – LWP',         level: 'org'    },
-  { key: 'org_mauquf_alaih', label: "Mauquf 'Alaih",  sublabel: 'Organisasi – LWP',        level: 'org'    },
-  { key: 'branch_admin',     label: 'Admin',          sublabel: 'Cabang Jakarta Selatan',   level: 'branch' },
-  { key: 'branch_nazhir',    label: 'Nazhir',         sublabel: 'Cabang Surabaya',          level: 'branch' },
-  { key: 'wakif',            label: 'Wakif',          sublabel: 'Cabang Jakarta Selatan',   level: 'branch' },
-  { key: 'mauquf_alaih',     label: "Mauquf 'Alaih",  sublabel: 'Cabang Jakarta Selatan',  level: 'branch' },
+  { key: 'org_nazhir',       label: 'Nazhir',         sublabel: 'MAF Situdaun',             level: 'branch' },
+  { key: 'branch_nazhir',    label: 'Nazhir',         sublabel: 'Burdah Laundry Situdaun',             level: 'branch' },
 ]
 
 const groups = computed(() => [
-  { label: '🌐 Sistem',     items: presets.filter(p => p.level === 'system') },
-  { label: '🏢 Organisasi', items: presets.filter(p => p.level === 'org')    },
   { label: '🌿 Cabang',     items: presets.filter(p => p.level === 'branch') },
 ])
-
 // ─── Active Detection ─────────────────────────────────────────────────────────
 
 const activePresetKey = ref<keyof typeof MOCK_SCOPE_PRESETS | null>(null)
@@ -48,7 +38,7 @@ const isActive = (key: keyof typeof MOCK_SCOPE_PRESETS) => activePresetKey.value
 
 // ─── Scope display ───────────────────────────────────────────────────────────
 
-const activeScope    = computed(() => auth.activeScope.value)
+const activeScope    = computed(() => auth?.activeScope?.value ?? null)
 const scopeColors    = computed(() => SCOPE_LEVEL_COLORS[activeScope.value?.level ?? 'org'])
 const scopeContext   = computed(() => {
   const s = activeScope.value

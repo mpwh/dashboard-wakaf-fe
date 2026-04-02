@@ -39,12 +39,28 @@ const isMobileOpen = useState<boolean>('sidebar.mobileOpen', () => false)
 const auth = useAuth()
 const route = useRoute()
 const menuQuery = ref('')
+const hideAllMenus = false
+const assignedScopes = computed(() => auth?.assignedScopes?.value ?? [])
+const activeScopeLevel = computed(() => auth?.activeScope?.value?.level ?? null)
+
+const orgBranchCount = computed(() => {
+  const branchIds = new Set(
+    assignedScopes.value
+      .filter(scope => scope.level === 'branch' && scope.branchId)
+      .map(scope => scope.branchId as string)
+  )
+  return branchIds.size
+})
+
+const shouldShowOrgBranchInfo = computed(() => {
+  return activeScopeLevel.value === 'org' && orgBranchCount.value > 0
+})
 
 // ─── Nav Items ─────────────────────────────────────────────────────────────────
 const navItems = [
   { name: 'Dashboard',           icon: LayoutDashboard, path: '/',                    section: 'utama',      allowedRoles: DASHBOARD_ROLES,                                           isEnabled: true },
   { name: 'Control Panel',       icon: Shield,          path: '/super-admin',          section: 'utama',      allowedRoles: SUPER_ADMIN_ONLY_ROLES,                                    isEnabled: true },
-  { name: 'Menu Akad',           icon: FolderHeart,     path: '/akad',                 section: 'workspace',  allowedRoles: ['super_admin', 'admin'] as RoleId[],                      isEnabled: true },
+  { name: 'Menu Akad',           icon: FolderHeart,     path: '/akad',                 section: 'workspace',  allowedRoles: ['super_admin', 'admin', 'nazhir'] as RoleId[],            isEnabled: true },
   { name: 'Menu Admin',          icon: Shield,          path: '/role/admin',           section: 'workspace',  allowedRoles: ['super_admin', 'admin'] as RoleId[],                      isEnabled: true },
   { name: 'Manajemen Aset',      icon: Boxes,           path: '/mauquf/list',          section: 'workspace',  allowedRoles: ['super_admin', 'admin', 'nazhir'] as RoleId[],            isEnabled: true },
   { name: 'Wakaf Produktif',     icon: LineChart,       path: '/productive-waqf/list', section: 'workspace',  allowedRoles: ['super_admin', 'admin', 'nazhir'] as RoleId[],            isEnabled: true },
@@ -56,14 +72,12 @@ const navItems = [
 // Stakeholder submenu
 const stakeholderSubItems = [
   { name: 'Nazhir',           icon: Briefcase,      path: '/nazhir/list',       allowedRoles: ['super_admin', 'admin', 'nazhir'] as RoleId[] },
-  { name: 'Wakif',            icon: HandCoins,      path: '/wakif/list',        allowedRoles: ['super_admin', 'admin', 'wakif'] as RoleId[] },
+  { name: 'Wakif',            icon: HandCoins,      path: '/wakif/list',        allowedRoles: ['super_admin', 'admin', 'nazhir', 'wakif'] as RoleId[] },
   { name: "Mauquf 'Alaih",   icon: HeartHandshake, path: '/mauquf-alaih/list', allowedRoles: ['super_admin', 'admin', 'nazhir', 'mauquf_alaih'] as RoleId[] },
   { name: 'Wilayah Kerja',   icon: MapPin,          path: '/work-areas/list',   allowedRoles: ['super_admin', 'admin'] as RoleId[] },
 ]
 
 const isStakeholderOpen = ref(true)
-const visibleStakeholderItems = computed(() => stakeholderSubItems.filter(i => auth.canAccess(i.allowedRoles)))
-const isStakeholderGroupVisible = computed(() => visibleStakeholderItems.value.length > 0)
 
 // Productive Waqf modules submenu
 const productiveWaqfSubItems = [
@@ -82,11 +96,8 @@ const masterAssetSubItems = [
 ]
 
 const isProductiveWaqfOpen = ref(false)
-const visibleProductiveWaqfItems = computed(() => productiveWaqfSubItems.filter(i => auth.canAccess(i.allowedRoles)))
-const isProductiveWaqfGroupVisible = computed(() => visibleProductiveWaqfItems.value.length > 0)
+const activeScope = computed(() => auth?.activeScope?.value ?? null)
 const isMasterAssetOpen = ref(true)
-const visibleMasterAssetItems = computed(() => masterAssetSubItems.filter(i => auth.canAccess(i.allowedRoles)))
-const isMasterAssetGroupVisible = computed(() => visibleMasterAssetItems.value.length > 0)
 
 // ─── Role → allowed paths ──────────────────────────────────────────────────────
 const ALL_PRODUCTIVE_PATHS = ['/financial-reports/list', '/profit-allocation-decisions/list', '/distribution-batches/list', '/benefit-distributions/list', '/fund-ledgers/list', '/audit-logs/list']
@@ -101,16 +112,80 @@ const roleMenuMap: Record<RoleId, string[]> = {
   mauquf_alaih:['/', '/mauquf-alaih/list', '/benefit-distributions/list'],
 }
 
-const activeRole = computed(() => auth.activeRole.value)
+const activeRole = computed(() => auth?.activeRole?.value ?? null)
+const activeBadge = computed(() => activeScope.value?.badge ?? null)
+const isWakafProduktifBadge = computed(() => activeBadge.value === 'Wakaf Produktif')
+const isWakafPenggunaanBadge = computed(() =>
+  activeBadge.value === 'Wakaf Pengguanaan' || activeBadge.value === 'Wakaf Penggunaan'
+)
+const isNazhirWakafProduktif = computed(() => activeRole.value === 'nazhir' && activeBadge.value === 'Wakaf Produktif')
+const isNazhirWakafBerjalan = computed(() =>
+  activeRole.value === 'nazhir' && (
+    activeBadge.value === 'Wakaf Berjalan' ||
+    activeBadge.value === 'Wakaf Bejalan' ||
+    isWakafPenggunaanBadge.value
+  )
+)
+
 const allowedPathsByRole = computed(() => {
   if (!activeRole.value) return []
-  return roleMenuMap[activeRole.value]
+
+  if (isNazhirWakafProduktif.value) {
+    return [
+      '/',
+      '/akad',
+      '/mauquf/list',
+      '/wakif/list',
+      '/mauquf-alaih/list',
+      '/productive-waqf/list',
+      ...ALL_PRODUCTIVE_PATHS,
+    ]
+  }
+
+  if (isNazhirWakafBerjalan.value) {
+    return [
+      '/',
+      '/akad',
+      '/mauquf/list',
+      '/wakif/list',
+      '/mauquf-alaih/list',
+    ]
+  }
+
+  let paths = roleMenuMap[activeRole.value]
+  if (activeBadge.value !== 'Wakaf Produktif') {
+    paths = paths.filter(p => !ALL_PRODUCTIVE_PATHS.includes(p) && p !== '/productive-waqf/list')
+  }
+  return paths
 })
 
+const visibleStakeholderItems = computed(() =>
+  hideAllMenus
+    ? []
+    : stakeholderSubItems.filter(i => auth.canAccess(i.allowedRoles) && allowedPathsByRole.value.includes(i.path))
+)
+const isStakeholderGroupVisible = computed(() => visibleStakeholderItems.value.length > 0)
+
+const visibleProductiveWaqfItems = computed(() =>
+  hideAllMenus
+    ? []
+    : productiveWaqfSubItems.filter(i => auth.canAccess(i.allowedRoles) && allowedPathsByRole.value.includes(i.path))
+)
+const isProductiveWaqfGroupVisible = computed(() => visibleProductiveWaqfItems.value.length > 0)
+
+const visibleMasterAssetItems = computed(() =>
+  hideAllMenus
+    ? []
+    : masterAssetSubItems.filter(i => auth.canAccess(i.allowedRoles) && allowedPathsByRole.value.includes(i.path))
+)
+const isMasterAssetGroupVisible = computed(() => visibleMasterAssetItems.value.length > 0)
+
 const visibleNavItems = computed(() =>
-  navItems.filter(
-    item => item.isEnabled && allowedPathsByRole.value.includes(item.path) && auth.canAccess(item.allowedRoles)
-  )
+  hideAllMenus
+    ? []
+    : navItems.filter(
+        item => item.isEnabled && allowedPathsByRole.value.includes(item.path) && auth.canAccess(item.allowedRoles)
+      )
 )
 
 const filteredNavItems = computed(() => {
@@ -131,8 +206,7 @@ const navSections = computed(() => {
 })
 
 // ─── User card ──────────────────────────────────────────────────────────────────
-const currentUserName = computed(() => auth.fullName.value || 'Unknown User')
-const activeScope = computed(() => auth.activeScope.value)
+const currentUserName = computed(() => auth?.fullName?.value || 'Unknown User')
 
 const handleLogout = async () => {
   isMobileOpen.value = false
@@ -187,6 +261,12 @@ watch(
               placeholder="Cari menu..."
               class="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs font-semibold text-slate-600 outline-none transition focus:border-emerald-400"
             />
+          </div>
+          <div
+            v-if="shouldShowOrgBranchInfo"
+            class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-800"
+          >
+            Cakupan organisasi: {{ orgBranchCount }} cabang
           </div>
         </div>
 

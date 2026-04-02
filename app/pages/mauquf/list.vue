@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { Plus, Search, RefreshCw, Eye, Package, Coins } from 'lucide-vue-next'
+import { Plus, Search, RefreshCw, Eye, Package, Coins, ChevronDown } from 'lucide-vue-next'
 import { MANAGEMENT_ROLES } from '~/lib/rbac'
 import Button from '~/components/ui/button/Button.vue'
 import Card from '~/components/ui/card/Card.vue'
@@ -20,11 +20,38 @@ definePageMeta({
   allowedRoles: MANAGEMENT_ROLES,
 })
 
-const { dataFilter } = useScope()
+const auth = useAuth()
+const { dataFilter, isOrgLevel } = useScope()
 const { 
   items, isLoading, errorMessage, fetchMauqufs,
   currentPage, totalPages, totalItems, pageSize, setPage
 } = useMauqufs()
+
+const assignedScopes = computed(() => auth?.assignedScopes?.value ?? [])
+const branchOptions = computed(() => {
+  const scopes = assignedScopes.value.filter(scope => scope.level === 'branch' && scope.branchId)
+  const byBranch = new Map<string, (typeof scopes)[number]>()
+  for (const scope of scopes) {
+    if (!scope.branchId) continue
+    if (!byBranch.has(scope.branchId)) byBranch.set(scope.branchId, scope)
+  }
+  return Array.from(byBranch.values())
+})
+
+const selectedBranchId = ref('')
+const requiresBranchSelection = computed(() => isOrgLevel.value && branchOptions.value.length > 0)
+const isWaitingBranchSelection = computed(() => requiresBranchSelection.value && !selectedBranchId.value)
+
+const effectiveFilter = computed(() => {
+  const base = { ...dataFilter.value }
+  if (requiresBranchSelection.value) {
+    return {
+      ...base,
+      branch_id: selectedBranchId.value || null,
+    }
+  }
+  return base
+})
 
 const searchQuery = ref('')
 const debouncedSearch = ref('')
@@ -40,14 +67,22 @@ watch(searchQuery, (val) => {
 })
 
 const loadData = async () => {
-    const params: Record<string, any> = { ...dataFilter.value }
+    if (isWaitingBranchSelection.value) {
+      items.value = []
+      totalItems.value = 0
+      totalPages.value = 1
+      return
+    }
+
+    const params: Record<string, any> = { ...effectiveFilter.value }
     if (debouncedSearch.value) params.search = debouncedSearch.value
     await fetchMauqufs(params)
 }
 
 const handlePageChange = (page: number) => {
+  if (isWaitingBranchSelection.value) return
   setPage(page, {
-    ...dataFilter.value,
+    ...effectiveFilter.value,
     search: debouncedSearch.value
   })
 }
@@ -60,6 +95,18 @@ watch(dataFilter, () => {
     currentPage.value = 1
     loadData()
 }, { deep: true })
+
+watch(selectedBranchId, () => {
+  currentPage.value = 1
+  loadData()
+})
+
+watch(requiresBranchSelection, (required) => {
+  if (!required) {
+    selectedBranchId.value = ''
+    loadData()
+  }
+})
 
 const getStatusColor = (status: string) => {
     switch(status) {
@@ -127,6 +174,25 @@ const getStatusColor = (status: string) => {
       {{ errorMessage }}
     </div>
 
+    <Card v-if="requiresBranchSelection" class="rounded-2xl border-amber-200 bg-amber-50/60 shadow-sm">
+      <CardContent class="p-4 space-y-2">
+        <p class="text-xs font-black uppercase tracking-[0.16em] text-amber-700">Filter Cabang</p>
+        <p class="text-sm font-medium text-amber-900">Pilih cabang terlebih dahulu sebelum data Mauquf ditampilkan.</p>
+        <div class="relative max-w-md">
+          <select
+            v-model="selectedBranchId"
+            class="flex h-11 w-full appearance-none items-center rounded-xl border border-amber-200 bg-white px-4 text-sm font-semibold text-slate-800 outline-none transition focus:border-amber-400"
+          >
+            <option value="">-- Pilih Cabang --</option>
+            <option v-for="scope in branchOptions" :key="scope.branchId" :value="scope.branchId">
+              {{ scope.branchName || scope.branchId }}
+            </option>
+          </select>
+          <ChevronDown class="pointer-events-none absolute inset-y-0 right-0 my-auto mr-4 h-4 w-4 text-amber-500" />
+        </div>
+      </CardContent>
+    </Card>
+
     <!-- Data Table -->
     <Card class="rounded-3xl border-slate-200/70 bg-white shadow-sm overflow-hidden font-outfit">
         <CardHeader class="border-b border-slate-100 p-6">
@@ -159,6 +225,9 @@ const getStatusColor = (status: string) => {
               <TableRow v-if="isLoading">
                  <TableCell colspan="5" class="text-center py-8 text-slate-500">Memuat katalog aset mauquf...</TableCell>
               </TableRow>
+                <TableRow v-else-if="isWaitingBranchSelection">
+                  <TableCell colspan="5" class="text-center py-8 text-amber-700 font-semibold">Pilih cabang terlebih dahulu untuk menampilkan data.</TableCell>
+                </TableRow>
               <TableRow v-else-if="items.length === 0">
                  <TableCell colspan="5" class="text-center py-8 text-slate-500">Belum ada aset wakaf di wilayah ini.</TableCell>
               </TableRow>
@@ -199,7 +268,7 @@ const getStatusColor = (status: string) => {
         <!-- Pagination -->
         <div class="p-4 border-t border-slate-100">
           <Pagination 
-            v-if="totalPages > 1"
+            v-if="totalPages > 1 && !isWaitingBranchSelection"
             :current-page="currentPage" 
             :total-pages="totalPages" 
             :total-items="totalItems"

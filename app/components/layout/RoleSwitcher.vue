@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, Building2, GitBranch, Globe, Check, ChevronsUpDown } from 'lucide-vue-next'
 import type { ActiveRoleScope } from '~/lib/rbac'
-import { ROLE_LABELS, SCOPE_LEVEL_COLORS } from '~/lib/rbac'
+import { ROLE_LABELS, SCOPE_LEVEL_COLORS, resolveScopeBadge } from '~/lib/rbac'
 import { MOCK_SCOPE_PRESETS } from '~/composables/useAuth'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -18,7 +18,7 @@ const isOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 
 // ── Active scope ──────────────────────────────────────────────────────────────
-const activeScope  = computed(() => auth.activeScope.value)
+const activeScope  = computed(() => auth?.activeScope?.value ?? null)
 const colors       = computed(() => SCOPE_LEVEL_COLORS[activeScope.value?.level ?? 'org'])
 const levelIcon    = computed(() => {
   const l = activeScope.value?.level
@@ -44,15 +44,8 @@ interface DevOption {
 }
 
 const DEV_META: Array<{ key: keyof typeof MOCK_SCOPE_PRESETS; sublabel: string }> = [
-  { key: 'super_admin',      sublabel: 'Seluruh Sistem'        },
-  { key: 'org_admin',        sublabel: 'Organisasi – LWP'      },
-  { key: 'org_nazhir',       sublabel: 'Organisasi – LWP'      },
-  { key: 'org_wakif',        sublabel: 'Organisasi – LWP'      },
-  { key: 'org_mauquf_alaih', sublabel: 'Organisasi – LWP'      },
-  { key: 'branch_admin',     sublabel: 'Cabang Jakarta Selatan' },
-  { key: 'branch_nazhir',    sublabel: 'Cabang Surabaya'        },
-  { key: 'wakif',            sublabel: 'Cabang Jakarta Selatan' },
-  { key: 'mauquf_alaih',     sublabel: 'Cabang Jakarta Selatan' },
+  { key: 'org_nazhir',       sublabel: 'MAF Situdaun' },
+  { key: 'branch_nazhir',    sublabel: 'Burdah Laundry Situdaun' },
 ]
 
 const devOptions = computed<DevOption[]>(() =>
@@ -65,14 +58,24 @@ const devOptions = computed<DevOption[]>(() =>
 )
 
 const devGroups = computed(() => [
-  { label: '🌐 Sistem',     items: devOptions.value.filter(o => o.scope.level === 'system') },
   { label: '🏢 Organisasi', items: devOptions.value.filter(o => o.scope.level === 'org')    },
   { label: '🌿 Cabang',     items: devOptions.value.filter(o => o.scope.level === 'branch') },
-])
+].filter(group => group.items.length > 0))
 
 // ── Prod scopes ───────────────────────────────────────────────────────────────
-const prodScopes = computed(() => auth.assignedScopes.value)
+const prodScopes = computed(() => {
+  const scopes = auth?.assignedScopes?.value ?? []
+  return scopes.filter(scope => scope.role === 'nazhir' && (scope.level === 'org' || scope.level === 'branch'))
+})
 const canSwitch  = computed(() => isDev || prodScopes.value.length > 1)
+
+const getScopeContext = (scope: ActiveRoleScope) => {
+  if (scope.level === 'system') return 'Seluruh Sistem'
+  if (scope.level === 'branch') return scope.branchName ?? 'Cabang'
+  return scope.orgName ?? 'Organisasi'
+}
+
+const getScopeBadge = (scope: ActiveRoleScope) => resolveScopeBadge(scope)
 
 const activeDevKey = ref<keyof typeof MOCK_SCOPE_PRESETS | null>(null)
 const isDevActive  = (key: keyof typeof MOCK_SCOPE_PRESETS) => activeDevKey.value === key
@@ -242,7 +245,7 @@ onMounted(() => {
               <span class="flex flex-col leading-none gap-1 flex-1 min-w-0">
                 <span class="text-[11px] font-bold uppercase tracking-wider">{{ ROLE_LABELS[scope.role] }}</span>
                 <span class="text-[10px] opacity-60 truncate">
-                  {{ scope.level === 'system' ? 'Seluruh Sistem' : scope.level === 'org' ? scope.orgName : scope.branchName }}
+                  {{ getScopeContext(scope) }}
                 </span>
               </span>
               <Check v-if="isSameScope(scope, activeScope)" class="h-3.5 w-3.5 shrink-0 opacity-80" />

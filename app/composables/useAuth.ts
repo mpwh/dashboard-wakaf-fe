@@ -5,6 +5,7 @@ import {
   canViewAllBranches,
   canManage,
   canApprove,
+  resolveScopeBadge,
   formatScopeLabel,
 } from '~/lib/rbac'
 
@@ -20,46 +21,18 @@ export const MOCK_SCOPE_PRESETS: Record<string, ActiveRoleScope[]> = {
     }
   ],
 
-  // Admin Organisasi – manages entire org + can drill into branches
-  org_admin: [
-    {
-      role: 'admin',
-      level: 'org',
-      orgId: 'ORG-LWP',
-      orgName: 'Lembaga Wakaf Produktif',
-    }
-  ],
-
-  // Nazhir Organisasi – reviews all branches
+  // Nazhir Cabang MAF Situdaun
   org_nazhir: [
     {
       role: 'nazhir',
-      level: 'org',
+      level: 'branch',
       orgId: 'ORG-LWP',
-      orgName: 'Lembaga Wakaf Produktif',
+      orgName: 'MAF Situdaun',
+      branchId: 'BRC-MAF',
+      branchName: 'MAF Situdaun',
+      badge: 'Wakaf Pengguanaan',
     }
   ],
-
-  // Wakif Organisasi – submits waqf at org level
-  org_wakif: [
-    {
-      role: 'wakif',
-      level: 'org',
-      orgId: 'ORG-LWP',
-      orgName: 'Lembaga Wakaf Produktif',
-    }
-  ],
-
-  // Mauquf 'Alaih Organisasi – beneficiary at org level (read-only)
-  org_mauquf_alaih: [
-    {
-      role: 'mauquf_alaih',
-      level: 'org',
-      orgId: 'ORG-LWP',
-      orgName: 'Lembaga Wakaf Produktif',
-    }
-  ],
-
 
   // Admin Cabang – manages only their branch
   branch_admin: [
@@ -67,21 +40,23 @@ export const MOCK_SCOPE_PRESETS: Record<string, ActiveRoleScope[]> = {
       role: 'admin',
       level: 'branch',
       orgId: 'ORG-LWP',
-      orgName: 'Lembaga Wakaf Produktif',
+      orgName: 'MAF Situdaun',
       branchId: 'BRC-JKT',
       branchName: 'Cabang Jakarta Selatan',
+      badge: 'Wakaf Produktif',
     }
   ],
 
-  // Nazhir Cabang – reviews only their branch
+  // Nazhir Cabang Burdah Laundry – reviews only Burdah Laundry Situdaun branch
   branch_nazhir: [
     {
       role: 'nazhir',
       level: 'branch',
       orgId: 'ORG-LWP',
-      orgName: 'Lembaga Wakaf Produktif',
+      orgName: 'MAF Situdaun',
       branchId: 'BRC-SUB',
-      branchName: 'Cabang Surabaya',
+      branchName: 'Burdah Laundry Situdaun',
+      badge: 'Wakaf Penggunaan',
     }
   ],
 
@@ -91,9 +66,10 @@ export const MOCK_SCOPE_PRESETS: Record<string, ActiveRoleScope[]> = {
       role: 'wakif',
       level: 'branch',
       orgId: 'ORG-LWP',
-      orgName: 'Lembaga Wakaf Produktif',
+      orgName: 'MAF Situdaun',
       branchId: 'BRC-JKT',
       branchName: 'Cabang Jakarta Selatan',
+      badge: 'Wakaf Produktif',
     }
   ],
 
@@ -103,9 +79,10 @@ export const MOCK_SCOPE_PRESETS: Record<string, ActiveRoleScope[]> = {
       role: 'mauquf_alaih',
       level: 'branch',
       orgId: 'ORG-LWP',
-      orgName: 'Lembaga Wakaf Produktif',
+      orgName: 'MAF Situdaun',
       branchId: 'BRC-JKT',
       branchName: 'Cabang Jakarta Selatan',
+      badge: 'Wakaf Produktif',
     }
   ],
 }
@@ -298,6 +275,14 @@ export const useAuth = () => {
         orgName: s.org_name,
         branchId: s.branch_id,
         branchName: s.branch_name,
+        badge: resolveScopeBadge({
+          role: s.role as RoleId,
+          level: s.level as ActiveRoleScope['level'],
+          orgId: s.org_id,
+          orgName: s.org_name,
+          branchId: s.branch_id,
+          branchName: s.branch_name,
+        }),
       }))
     } else {
       // ⚡ DUMMY fallback: build a single scope from role
@@ -306,7 +291,13 @@ export const useAuth = () => {
         role: roleLabel,
         level,
         orgId: level !== 'system' ? 'ORG-LWP' : undefined,
-        orgName: level !== 'system' ? 'Lembaga Wakaf Produktif' : undefined,
+        orgName: level !== 'system' ? 'MAF Situdaun' : undefined,
+        badge: resolveScopeBadge({
+          role: roleLabel,
+          level,
+          orgId: level !== 'system' ? 'ORG-LWP' : undefined,
+          orgName: level !== 'system' ? 'MAF Situdaun' : undefined,
+        }),
       }]
     }
 
@@ -372,6 +363,11 @@ export const useAuth = () => {
         return nextUser
       }
     } catch {
+      // If the backend session is unavailable but we still have cached user data,
+      // keep the local auth state so the user can stay on the current page.
+      if (user.value || userCookie.value) {
+        return user.value || userCookie.value
+      }
       clearAuth()
       throw new Error('Sesi anda telah berakhir.')
     }
@@ -395,6 +391,9 @@ export const useAuth = () => {
     if (initialized.value || isLoading.value) return
     isLoading.value = true
     try {
+      if (!user.value && userCookie.value) {
+        user.value = userCookie.value
+      }
       if (!activeScopeState.value) loadStoredActiveScope()
       await fetchMe()
       if (user.value?.assignedScopes?.length) {
@@ -404,7 +403,10 @@ export const useAuth = () => {
         if (!storedValid) persistActiveScope(resolvePrimaryScope(scopes))
       }
     } catch {
-      clearAuth()
+      // Preserve cached auth data if present; only clear when nothing is stored.
+      if (!userCookie.value) {
+        clearAuth()
+      }
     } finally {
       initialized.value = true
       isLoading.value = false
@@ -419,7 +421,10 @@ export const useAuth = () => {
    */
   const setDevScopes = (presetKey: keyof typeof MOCK_SCOPE_PRESETS) => {
     if (!import.meta.dev) return
-    const scopes = MOCK_SCOPE_PRESETS[presetKey]
+    const scopes = MOCK_SCOPE_PRESETS[presetKey].map(scope => ({
+      ...scope,
+      badge: resolveScopeBadge(scope),
+    }))
     if (!scopes || !user.value) return
     // Patch user's assignedScopes in-place
     user.value = {

@@ -23,6 +23,7 @@ export interface ActiveRoleScope {
   orgName?: string
   branchId?: string
   branchName?: string
+  badge?: string
 }
 
 // ─── Labels ────────────────────────────────────────────────
@@ -107,6 +108,13 @@ export const formatScopeLabel = (scope: ActiveRoleScope): string => {
   if (scope.level === 'system') return `${roleLabel} • Sistem`
   if (scope.level === 'org') return `${roleLabel} • ${scope.orgName || 'Organisasi'}`
   return `${roleLabel} • ${scope.branchName || 'Cabang'}`
+}
+
+export const resolveScopeBadge = (scope: ActiveRoleScope | null): string | null => {
+  if (!scope) return null
+  if (scope.branchId === 'BRC-MAF') return 'Wakaf Pengguanaan'
+  if (scope.branchId === 'BRC-SUB') return 'Wakaf Produktif'
+  return scope.badge ?? null
 }
 
 // ─── Resolution Helpers ──────────────────────────────────────

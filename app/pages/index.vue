@@ -167,7 +167,7 @@ definePageMeta({
     </section>
 
     <!-- Productive Waqf Overview (New Section) -->
-    <section v-if="scope.isAdmin.value || scope.isOrgLevel.value" class="space-y-4">
+    <section v-if="scope.canEdit.value || scope.isOrgLevel.value" class="space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
           <LineChart class="h-5 w-5 text-primary" />
