@@ -1,22 +1,11 @@
 <script setup lang="ts">
 const auth = useAuth()
-const mockDb = useMockDb()
 const route = useRoute()
 
 const username = ref('')
 const password = ref('')
 const formError = ref('')
 const isSubmitting = ref(false)
-const selectedQuickRole = ref('manual')
-
-const quickRoles = [
-  { value: 'manual', label: 'Manual Input', username: '', password: '' },
-  { value: 'super_admin', label: 'Super Admin', username: 'superadmin', password: 'Admin123!' },
-  { value: 'admin', label: 'Admin', username: 'admin', password: 'Admin123!' },
-  { value: 'nazhir', label: 'Nazhir', username: 'nazhir', password: 'Admin123!' },
-  { value: 'wakif', label: 'Wakif', username: 'wakif', password: 'Admin123!' },
-  { value: 'mauquf_alaih', label: "Mauquf 'alaih", username: 'mauquf', password: 'Admin123!' },
-]
 
 const redirectTo = computed(() => {
   const target = route.query.redirect
@@ -26,14 +15,6 @@ const redirectTo = computed(() => {
 definePageMeta({
   layout: 'auth'
 })
-
-const applyQuickRole = () => {
-  const selected = quickRoles.find(item => item.value === selectedQuickRole.value)
-  if (!selected || selected.value === 'manual') return
-
-  username.value = selected.username
-  password.value = selected.password
-}
 
 const submit = async () => {
   formError.value = ''
@@ -48,90 +29,87 @@ const submit = async () => {
     isSubmitting.value = false
   }
 }
-
-const resetDemoAccounts = () => {
-  mockDb.resetSeedData()
-  selectedQuickRole.value = 'super_admin'
-  applyQuickRole()
-  formError.value = ''
-}
 </script>
 
 <template>
-  <div class="grid max-w-4xl gap-10 rounded-[2rem] border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-200/70 md:grid-cols-2 md:p-10">
-    <section class="space-y-6 rounded-[1.5rem] bg-gradient-to-br from-emerald-700 to-emerald-900 p-8 text-white">
-      <p class="text-xs font-black uppercase tracking-[0.25em] text-emerald-100/90">Dashboard Wakaf</p>
-      <h1 class="text-3xl font-black leading-tight">Masuk dan kelola organisasi wakaf dengan aman.</h1>
-      <p class="text-sm text-emerald-100/90">Role, branch, dan organization context akan dimuat otomatis setelah login.</p>
-      <div class="rounded-2xl border border-white/20 bg-white/10 p-4 text-xs">
-        Mode demo aktif: login dan data dashboard memakai dummy data lokal (tanpa backend API).
-      </div>
-    </section>
+  <div class="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-2xl shadow-slate-200/70">
+    <div class="grid md:grid-cols-[1.15fr_0.85fr]">
+      <section class="relative overflow-hidden bg-gradient-to-br from-emerald-800 via-emerald-700 to-slate-900 p-8 text-white md:p-12">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18),transparent_32%),radial-gradient(circle_at_bottom_left,rgba(16,185,129,0.18),transparent_38%)]" />
+        <div class="relative space-y-6">
+          <p class="text-xs font-black uppercase tracking-[0.3em] text-emerald-100/90">Dashboard Wakaf</p>
+          <div class="space-y-3">
+            <h1 class="max-w-md text-4xl font-black leading-tight tracking-tight md:text-5xl">
+              Masuk ke sistem wakaf dengan alur yang lebih rapi.
+            </h1>
+            <p class="max-w-lg text-sm leading-6 text-emerald-100/85 md:text-base">
+              Gunakan akun resmi yang sudah di-assign role oleh admin. Semua akses, scope, dan data organisasi akan dimuat setelah login berhasil.
+            </p>
+          </div>
 
-    <section class="space-y-6 p-2 md:p-4">
-      <div>
-        <h2 class="text-2xl font-black tracking-tight text-slate-900">Sign In</h2>
-        <p class="mt-1 text-sm text-slate-500">Gunakan akun yang sudah di-assign role oleh admin.</p>
-      </div>
+          <div class="grid gap-3 sm:grid-cols-3">
+            <div class="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
+              <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-100/80">Aman</p>
+              <p class="mt-1 text-sm font-semibold text-white">Login langsung ke API</p>
+            </div>
+            <div class="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
+              <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-100/80">Role Based</p>
+              <p class="mt-1 text-sm font-semibold text-white">Hak akses otomatis</p>
+            </div>
+            <div class="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
+              <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-100/80">Ringkas</p>
+              <p class="mt-1 text-sm font-semibold text-white">Tanpa menu demo</p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <form class="space-y-4" @submit.prevent="submit">
-        <div class="space-y-2">
-          <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Quick Login Role</label>
-          <select
-            v-model="selectedQuickRole"
-            class="h-11 w-full rounded-xl border border-slate-300 px-4 text-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
-            @change="applyQuickRole"
+      <section class="flex flex-col justify-center p-8 md:p-12">
+        <div class="mb-8 space-y-2">
+          <p class="text-xs font-black uppercase tracking-[0.22em] text-emerald-700">Sign In</p>
+          <h2 class="text-3xl font-black tracking-tight text-slate-900">Masuk ke dashboard</h2>
+          <p class="text-sm text-slate-500">Gunakan username dan password dari admin sistem.</p>
+        </div>
+
+        <form class="space-y-4" @submit.prevent="submit">
+          <div class="space-y-2">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Username</label>
+            <input
+              v-model.trim="username"
+              type="text"
+              autocomplete="username"
+              autofocus
+              class="h-12 w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 text-sm outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+              placeholder="Masukkan username"
+              required
+            />
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Password</label>
+            <input
+              v-model="password"
+              type="password"
+              autocomplete="current-password"
+              class="h-12 w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 text-sm outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+              placeholder="Masukkan password"
+              required
+            />
+          </div>
+
+          <p v-if="formError" class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {{ formError }}
+          </p>
+
+          <button
+            type="submit"
+            :disabled="isSubmitting"
+            class="flex h-12 w-full items-center justify-center rounded-2xl bg-emerald-700 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-70"
           >
-            <option v-for="item in quickRoles" :key="item.value" :value="item.value">
-              {{ item.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="space-y-2">
-          <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Username</label>
-          <input
-            v-model="username"
-            type="text"
-            autocomplete="username"
-            class="h-11 w-full rounded-xl border border-slate-300 px-4 text-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
-            placeholder="admin_user"
-            required
-          />
-        </div>
-
-        <div class="space-y-2">
-          <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Password</label>
-          <input
-            v-model="password"
-            type="password"
-            autocomplete="current-password"
-            class="h-11 w-full rounded-xl border border-slate-300 px-4 text-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
-            placeholder="••••••••"
-            required
-          />
-        </div>
-
-        <p v-if="formError" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-          {{ formError }}
-        </p>
-
-        <button
-          type="submit"
-          :disabled="isSubmitting"
-          class="h-11 w-full rounded-xl bg-emerald-700 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-70"
-        >
-          {{ isSubmitting ? 'Memproses...' : 'Masuk' }}
-        </button>
-
-        <button
-          type="button"
-          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
-          @click="resetDemoAccounts"
-        >
-          Reset Akun Demo (Super Admin)
-        </button>
-      </form>
-    </section>
+            {{ isSubmitting ? 'Memproses...' : 'Masuk' }}
+          </button>
+        </form>
+      </section>
+    </div>
   </div>
 </template>

@@ -23,17 +23,65 @@ export const useWakifs = () => {
   const items = useState<WakifItem[]>('wakif.items', () => [])
   const isLoading = useState<boolean>('wakif.loading', () => false)
   const errorMessage = useState<string | null>('wakif.error', () => null)
+  const currentPage = useState<number>('wakif.page', () => 1)
+  const totalPages = useState<number>('wakif.totalPages', () => 1)
+  const totalItems = useState<number>('wakif.totalItems', () => 0)
+  const pageSize = ref(10)
 
-  const fetchWakifs = async () => {
+  const fetchWakifs = async (params?: Record<string, string | number | null>) => {
     isLoading.value = true
     errorMessage.value = null
 
     try {
-      const response = await $fetch<WakifItem[]>('/api/wakifs/')
-      items.value = Array.isArray(response) ? response : []
+      const apiFetch = useApi()
+      const queryParams: Record<string, any> = {
+        page: currentPage.value,
+        page_size: pageSize.value,
+        ...params
+      }
+      
+      // Remove null/undefined values
+      Object.keys(queryParams).forEach(key => {
+        if (queryParams[key] == null) delete queryParams[key]
+      })
+
+      const query = '?' + new URLSearchParams(queryParams as any).toString()
+      const response = await apiFetch<any>(`/api/wakifs/${query}`)
+      
+      if (response?.results) {
+        items.value = response.results
+        totalItems.value = response.count || response.results.length
+        totalPages.value = Math.ceil(totalItems.value / pageSize.value)
+      } else {
+        const data = response?.data ?? response
+        items.value = Array.isArray(data) ? data : []
+        totalItems.value = items.value.length
+        totalPages.value = 1
+      }
     } catch (error: any) {
       items.value = []
-      errorMessage.value = error?.data?.detail || error?.message || 'Gagal memuat data wakif. Pastikan backend aktif di 127.0.0.1:8000.'
+      errorMessage.value = error?.data?.detail || error?.message || 'Gagal memuat data wakif.'
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  const setPage = async (page: number, params?: Record<string, string | number | null>) => {
+    currentPage.value = page
+    await fetchWakifs(params)
+  }
+
+  const getWakif = async (id: number): Promise<WakifItem | null> => {
+    isLoading.value = true
+    errorMessage.value = null
+
+    try {
+      const apiFetch = useApi()
+      const response = await apiFetch<any>(`/api/wakifs/${id}/`)
+      return response?.data || response
+    } catch (error: any) {
+      errorMessage.value = error?.data?.detail || error?.message || 'Gagal memuat detail wakif.'
+      return null
     } finally {
       isLoading.value = false
     }
@@ -43,7 +91,8 @@ export const useWakifs = () => {
     errorMessage.value = null
 
     try {
-      await $fetch('/api/wakifs/', {
+      const apiFetch = useApi()
+      await apiFetch('/api/wakifs/', {
         method: 'POST',
         body: {
           ...payload,
@@ -65,7 +114,8 @@ export const useWakifs = () => {
     errorMessage.value = null
 
     try {
-      await $fetch(`/api/wakifs/${id}/`, {
+      const apiFetch = useApi()
+      await apiFetch(`/api/wakifs/${id}/`, {
         method: 'PATCH',
         body: {
           ...payload,
@@ -87,7 +137,8 @@ export const useWakifs = () => {
     errorMessage.value = null
 
     try {
-      await $fetch(`/api/wakifs/${id}/`, {
+      const apiFetch = useApi()
+      await apiFetch(`/api/wakifs/${id}/`, {
         method: 'DELETE',
       })
       await fetchWakifs()
@@ -102,7 +153,13 @@ export const useWakifs = () => {
     items,
     isLoading,
     errorMessage,
+    currentPage,
+    totalPages,
+    totalItems,
+    pageSize,
     fetchWakifs,
+    setPage,
+    getWakif,
     createWakif,
     updateWakif,
     deleteWakif,

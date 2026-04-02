@@ -17,6 +17,7 @@ export default defineNuxtRouteMiddleware(async to => {
     return navigateTo('/login')
   }
 
+  // Check page-level role restriction (via definePageMeta → allowedRoles)
   const allowedRoles = to.meta.allowedRoles as RoleId[] | undefined
   if (!isPublicRoute && allowedRoles && !auth.canAccess(allowedRoles)) {
     return navigateTo('/unauthorized')

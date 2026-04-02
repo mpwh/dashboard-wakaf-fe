@@ -1,197 +1,221 @@
 <script setup lang="ts">
-import { 
-  ArrowLeft, 
-  Calendar, 
-  MapPin, 
-  User, 
-  ShieldCheck,
-  History,
-  ExternalLink,
-  ChevronRight,
-  TrendingUp
-} from 'lucide-vue-next'
-import { useAssets } from '~/composables/useAssets'
-import { Button } from '~/components/ui/button'
-import RoleAccessNote from '~/components/auth/RoleAccessNote.vue'
+import { onMounted, ref } from 'vue'
+import { ArrowLeft, Save, Trash2 } from 'lucide-vue-next'
+import { MANAGEMENT_ROLES } from '~/lib/rbac'
+import Button from '~/components/ui/button/Button.vue'
 import Badge from '~/components/ui/badge/Badge.vue'
 import Card from '~/components/ui/card/Card.vue'
-import CardHeader from '~/components/ui/card/CardHeader.vue'
 import CardContent from '~/components/ui/card/CardContent.vue'
-import { MANAGEMENT_ROLES } from '~/lib/rbac'
+import Input from '~/components/ui/input/Input.vue'
+
+definePageMeta({ allowedRoles: MANAGEMENT_ROLES })
+useHead({ title: 'Detail Mauquf' })
 
 const route = useRoute()
-const { assets, formatCurrency } = useAssets()
+const router = useRouter()
+const { asset, getAsset, updateAsset, deleteAsset, isLoading, error, formatCurrency } = useAssets()
+const { assetItems, choices, loadAssetItems, loadChoices } = useReferenceData()
 
-const asset = computed(() => {
-  return assets.value.find(a => a.id === route.params.id) || assets.value[0]
+const isEditing = ref(false)
+const isDeleting = ref(false)
+const form = ref<any>({
+  code: '',
+  name: '',
+  asset_item_id: '',
+  status: 'draft',
+  duration_type: 'perpetual',
+  waqf_type: 'usage',
+  location: '',
+  description: '',
+  appraised_value: '',
+  legal_status: '',
 })
 
-const getStatusVariant = (status: string) => {
-  switch (status) {
-    case 'Berfungsi': return 'success'
-    case 'Dirawat': return 'warning'
-    case 'Rusak': return 'destructive'
-    default: return 'secondary'
+const loadData = async () => {
+  const item = await getAsset(Number(route.params.id))
+  if (item) {
+    form.value = {
+      code: item.code,
+      name: item.name,
+      asset_item_id: item.asset_item?.id ?? '',
+      status: item.status,
+      duration_type: item.duration_type ?? 'perpetual',
+      waqf_type: item.waqf_type,
+      location: item.location ?? '',
+      description: item.description ?? '',
+      appraised_value: item.appraised_value ?? '',
+      legal_status: item.legal_status ?? '',
+    }
   }
 }
 
-definePageMeta({
-  allowedRoles: MANAGEMENT_ROLES
+onMounted(async () => {
+  await Promise.all([loadAssetItems(), loadChoices(), loadData()])
 })
+
+const submitForm = async () => {
+  const success = await updateAsset(Number(route.params.id), {
+    ...form.value,
+    asset_item_id: Number(form.value.asset_item_id),
+    appraised_value: form.value.appraised_value ? Number(form.value.appraised_value) : null,
+  })
+  if (success) isEditing.value = false
+}
+
+const removeAsset = async () => {
+  if (!confirm('Apakah Anda yakin ingin menghapus aset ini?')) return
+  isDeleting.value = true
+  const success = await deleteAsset(Number(route.params.id))
+  isDeleting.value = false
+  if (success) router.push('/assets')
+}
 </script>
 
 <template>
-  <div v-if="asset" class="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
-    <!-- Breadcrumbs -->
-    <nav class="flex items-center gap-2 text-sm text-muted-foreground">
-      <NuxtLink to="/assets" class="hover:text-foreground">Mauquf</NuxtLink>
-      <ChevronRight class="h-4 w-4" />
-      <span class="text-foreground font-medium">{{ asset.id }}</span>
-    </nav>
-
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+  <div class="space-y-6 animate-in fade-in duration-500 max-w-5xl mx-auto">
+    <div class="flex items-center justify-between gap-4">
       <div class="flex items-center gap-4">
-        <NuxtLink to="/assets">
-          <Button variant="outline" size="icon" class="rounded-full">
-            <ArrowLeft class="h-4 w-4" />
-          </Button>
-        </NuxtLink>
+        <Button variant="ghost" size="icon" @click="router.back()">
+          <ArrowLeft class="h-5 w-5 text-slate-500" />
+        </Button>
         <div>
-          <h1 class="text-3xl font-bold tracking-tight">{{ asset.name }}</h1>
-          <div class="flex items-center gap-2 mt-1">
-            <Badge :variant="getStatusVariant(asset.status)">{{ asset.status }}</Badge>
-            <span class="text-sm text-muted-foreground">Kode: {{ asset.id }}</span>
-          </div>
-          <div class="mt-2">
-            <RoleAccessNote :roles="MANAGEMENT_ROLES" />
-          </div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Detail Mauquf</h1>
+          <p class="text-sm font-medium text-slate-500">Backend-driven detail dan edit aset wakaf</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <Button variant="outline">Edit Mauquf</Button>
-        <Button class="bg-emerald-600 hover:bg-emerald-700">Cetak Sertifikat</Button>
-      </div>
+
+      <Button v-if="!isEditing" variant="outline" class="text-rose-600 border-rose-200 hover:bg-rose-50" @click="removeAsset" :disabled="isDeleting">
+        <Trash2 class="h-4 w-4 mr-2" />
+        {{ isDeleting ? 'Menghapus...' : 'Hapus' }}
+      </Button>
     </div>
 
-    <div class="grid gap-6 md:grid-cols-3">
-      <!-- Image & Quick Info -->
-      <div class="md:col-span-2 space-y-6">
-        <Card class="overflow-hidden border-none shadow-lg">
-          <div class="aspect-video relative bg-muted flex items-center justify-center group">
-             <img 
-               src="https://images.unsplash.com/photo-1558981403-c5f91cbba527?q=80&w=800&auto=format&fit=crop" 
-               alt="Asset" 
-               class="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-             />
-             <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-             <div class="absolute bottom-6 left-6 text-white">
-                <p class="text-sm font-medium opacity-80">{{ asset.category }}</p>
-                <h2 class="text-2xl font-bold">{{ asset.name }}</h2>
-             </div>
-          </div>
-        </Card>
+    <div v-if="error" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{{ error }}</div>
 
-        <div class="grid gap-6 md:grid-cols-2">
-           <Card>
-             <CardHeader>
-               <h3 class="text-lg font-semibold">Spesifikasi & Detail</h3>
-             </CardHeader>
-             <CardContent class="space-y-4">
-               <div class="flex justify-between items-center py-2 border-b border-dashed">
-                 <span class="text-sm text-muted-foreground flex items-center gap-2">
-                   <ShieldCheck class="h-4 w-4" /> Kondisi
-                 </span>
-                 <span class="text-sm font-medium">{{ asset.condition }}</span>
-               </div>
-               <div class="flex justify-between items-center py-2 border-b border-dashed">
-                 <span class="text-sm text-muted-foreground flex items-center gap-2">
-                   <MapPin class="h-4 w-4" /> Lokasi
-                 </span>
-                 <span class="text-sm font-medium">{{ asset.location }}</span>
-               </div>
-               <div class="flex justify-between items-center py-2 border-b border-dashed">
-                 <span class="text-sm text-muted-foreground flex items-center gap-2">
-                   <Calendar class="h-4 w-4" /> Terdata Sejak
-                 </span>
-                 <span class="text-sm font-medium">{{ asset.lastUpdate }}</span>
-               </div>
-               <div class="flex justify-between items-center py-2">
-                 <span class="text-sm text-muted-foreground flex items-center gap-2">
-                   <TrendingUp class="h-4 w-4" /> Estimasi Nilai
-                 </span>
-                 <span class="text-sm font-bold text-emerald-600">{{ formatCurrency(asset.value) }}</span>
-               </div>
-             </CardContent>
-           </Card>
-
-           <Card>
-             <CardHeader>
-               <h3 class="text-lg font-semibold">Informasi Wakif</h3>
-             </CardHeader>
-             <CardContent class="flex flex-col items-center justify-center p-8 text-center space-y-4">
-               <div class="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center text-primary border-2 border-primary/20">
-                 <User class="h-10 w-10" />
-               </div>
-               <div>
-                 <p class="font-bold text-lg leading-tight">{{ asset.wakif }}</p>
-                 <p class="text-sm text-muted-foreground">Pemberi Wakaf</p>
-               </div>
-               <Button variant="outline" size="sm" class="gap-2">
-                 Profil Wakif
-                 <ExternalLink class="h-3 w-3" />
-               </Button>
-             </CardContent>
-           </Card>
-        </div>
-      </div>
-
-      <!-- History & docs -->
-      <div class="space-y-6">
-        <Card>
-          <CardHeader>
-            <div class="flex items-center gap-2">
-              <History class="h-4 w-4 text-muted-foreground" />
-              <h3 class="text-lg font-semibold">Riwayat Terakhir</h3>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div class="space-y-4">
-              <div v-for="i in 3" :key="i" class="flex gap-3 pb-4 border-b last:border-0">
-                <div class="h-8 w-8 rounded-full bg-muted flex items-center justify-center shrink-0">
-                  <Calendar class="h-4 w-4 text-muted-foreground" />
-                </div>
-                <div class="flex flex-col">
-                  <span class="text-sm font-medium">Pemeriksaan Rutin</span>
-                  <span class="text-xs text-muted-foreground">24 Jan 2024 • Oleh Admin</span>
-                </div>
+    <Card class="rounded-3xl border-slate-200/70 shadow-sm">
+      <CardContent class="p-6">
+        <div v-if="asset" class="space-y-6">
+          <div v-if="isEditing" class="space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="space-y-1.5">
+                <label class="text-sm font-bold text-slate-700">Kode</label>
+                <Input v-model="form.code" class="h-11 rounded-xl" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-sm font-bold text-slate-700">Nama</label>
+                <Input v-model="form.name" class="h-11 rounded-xl" />
               </div>
             </div>
-          </CardContent>
-        </Card>
 
-        <Card class="bg-primary text-primary-foreground">
-          <CardHeader>
-             <h3 class="text-lg font-semibold">Sertifikasi & Akad</h3>
-          </CardHeader>
-          <CardContent class="space-y-4">
-            <p class="text-xs opacity-90 leading-relaxed">
-              Seluruh dokumen kepemilikan dan akad wakaf telah diverifikasi oleh tim legal Bilistiwa.
-            </p>
-            <Button variant="secondary" class="w-full gap-2">
-               Download Dokumentasi
-               <Download class="h-4 w-4" />
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  </div>
-  <div v-else class="flex h-[50vh] items-center justify-center">
-    <div class="text-center space-y-4">
-      <p class="text-muted-foreground">Asset tidak ditemukan</p>
-      <NuxtLink to="/assets">
-        <Button variant="outline">Kembali ke Daftar</Button>
-      </NuxtLink>
-    </div>
+            <div class="space-y-1.5">
+              <label class="text-sm font-bold text-slate-700">Asset Item</label>
+              <select v-model="form.asset_item_id" class="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                <option v-for="item in assetItems" :key="item.id" :value="item.id">{{ item.asset_type?.category?.name }} / {{ item.asset_type?.name }} / {{ item.name }}</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="space-y-1.5">
+                <label class="text-sm font-bold text-slate-700">Status</label>
+                <select v-model="form.status" class="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                  <option v-for="opt in choices?.waqf_asset_status || []" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-sm font-bold text-slate-700">Tipe Wakaf</label>
+                <select v-model="form.waqf_type" class="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                  <option v-for="opt in choices?.waqf_type || []" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="space-y-1.5">
+                <label class="text-sm font-bold text-slate-700">Durasi</label>
+                <select v-model="form.duration_type" class="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                  <option v-for="opt in choices?.waqf_duration_type || []" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-sm font-bold text-slate-700">Nilai Taksiran</label>
+                <Input v-model="form.appraised_value" type="number" class="h-11 rounded-xl" />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-sm font-bold text-slate-700">Lokasi</label>
+              <Input v-model="form.location" class="h-11 rounded-xl" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-sm font-bold text-slate-700">Status Legal</label>
+              <Input v-model="form.legal_status" class="h-11 rounded-xl" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-sm font-bold text-slate-700">Keterangan</label>
+              <textarea v-model="form.description" rows="4" class="flex w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+              <Button variant="outline" class="rounded-xl h-11 px-6" @click="isEditing = false">Batal</Button>
+              <Button class="rounded-xl h-11 px-6 gap-2" @click="submitForm" :disabled="isLoading">
+                <Save class="h-4 w-4" />
+                {{ isLoading ? 'Menyimpan...' : 'Simpan Perubahan' }}
+              </Button>
+            </div>
+          </div>
+
+          <div v-else class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="space-y-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Kode</p>
+                <p class="text-lg font-semibold text-slate-900">{{ asset.code }}</p>
+              </div>
+              <div class="space-y-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Nama</p>
+                <p class="text-lg font-semibold text-slate-900">{{ asset.name }}</p>
+              </div>
+              <div class="space-y-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Asset Item</p>
+                <p class="text-lg font-semibold text-slate-900">{{ asset.asset_item?.asset_type?.category?.name }} / {{ asset.asset_item?.asset_type?.name }} / {{ asset.asset_item?.name }}</p>
+              </div>
+              <div class="space-y-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Status</p>
+                <Badge>{{ asset.status }}</Badge>
+              </div>
+              <div class="space-y-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Tipe Wakaf</p>
+                <p class="text-lg font-semibold text-slate-900 capitalize">{{ asset.waqf_type }}</p>
+              </div>
+              <div class="space-y-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Nilai Taksiran</p>
+                <p class="text-lg font-semibold text-slate-900">{{ formatCurrency(asset.appraised_value) }}</p>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 space-y-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Lokasi</p>
+              <p class="text-base text-slate-700">{{ asset.location || '-' }}</p>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 space-y-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Deskripsi</p>
+              <p class="text-base text-slate-700 whitespace-pre-wrap">{{ asset.description || '-' }}</p>
+            </div>
+
+            <div class="pt-4 flex justify-end gap-3 border-t border-slate-100">
+              <Button variant="outline" class="rounded-xl h-11 px-6" @click="router.back()">Kembali</Button>
+              <Button class="rounded-xl h-11 px-6 gap-2" @click="isEditing = true">
+                <Save class="h-4 w-4" />
+                Edit
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="py-12 text-center text-slate-500">Data aset tidak ditemukan.</div>
+      </CardContent>
+    </Card>
   </div>
 </template>

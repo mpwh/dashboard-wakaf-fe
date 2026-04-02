@@ -1,8 +1,33 @@
 <script setup lang="ts">
 import Sidebar from '~/components/layout/Sidebar.vue'
 import Navbar from '~/components/layout/Navbar.vue'
+import DevRoleSwitcher from '~/components/dev/DevRoleSwitcher.vue'
+import RoleSelectionModal from '~/components/layout/RoleSelectionModal.vue'
 
 const isCollapsed = useState<boolean>('sidebar.collapsed', () => false)
+const isDev = import.meta.dev
+const roleSelectionOpen = useState<boolean>('auth.roleSelectionOpen', () => false)
+const auth = useAuth()
+const route = useRoute()
+const isAuthenticated = computed(() => Boolean(auth?.isAuthenticated?.value))
+
+const shouldShowRoleSelection = computed(() => {
+  return isAuthenticated.value && route.path !== '/login' && roleSelectionOpen.value
+})
+
+const closeRoleSelection = () => {
+  roleSelectionOpen.value = false
+}
+
+watch(
+  () => isAuthenticated.value,
+  isAuthenticated => {
+    if (isAuthenticated) {
+      roleSelectionOpen.value = true
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
@@ -23,6 +48,11 @@ const isCollapsed = useState<boolean>('sidebar.collapsed', () => false)
         </div>
       </main>
     </div>
+
+    <RoleSelectionModal v-if="shouldShowRoleSelection" @close="closeRoleSelection" />
+
+    <!-- Dev-only floating role switcher panel -->
+    <DevRoleSwitcher v-if="isDev" />
   </div>
 </template>
 

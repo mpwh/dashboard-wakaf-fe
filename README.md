@@ -77,7 +77,8 @@ Check out the [deployment documentation](https://nuxt.com/docs/getting-started/d
 
 ## Auth Integration Notes
 
-- Frontend expects backend auth API at `NUXT_PUBLIC_API_BASE` (default: `http://localhost:8000`).
+- Frontend defaults to `https://api-dashboard-wakaf.kareemstudio.dev`.
+- You can still override it with `NUXT_PUBLIC_API_BASE` or `NUXT_BACKEND_BASE_URL` if needed.
 - Required backend endpoints:
 	- `POST /api/v1/auth/login`
 	- `POST /api/v1/auth/refresh`
@@ -87,5 +88,5 @@ Check out the [deployment documentation](https://nuxt.com/docs/getting-started/d
 Example run:
 
 ```bash
-NUXT_PUBLIC_API_BASE=http://localhost:8000 npm run dev
+NUXT_PUBLIC_API_BASE=https://api-dashboard-wakaf.kareemstudio.dev npm run dev
 ```
